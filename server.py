@@ -6,6 +6,7 @@ import gzip
 import json
 import os
 import posixpath
+import re
 import shlex
 import socket
 import ssl
@@ -20,6 +21,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(ROOT, "db.json")
+INBOX = os.path.join(ROOT, "inbox")  # bloques que deja tunota_mcp.py para que la app los agregue
 LOCK = threading.Lock()
 PORT = int(os.environ.get("PORT", "8765"))
 
@@ -146,6 +148,20 @@ def post_json_upstream(url, headers, payload, timeout=60):
         return e.code, e.read()
     except Exception as e:
         return 502, json.dumps({"error": {"message": str(e)}}).encode("utf-8")
+
+
+def read_inbox():
+    """Bloques pendientes que dejó tunota_mcp.py, del más viejo al más nuevo."""
+    items = []
+    for name in sorted(os.listdir(INBOX)) if os.path.isdir(INBOX) else []:
+        if not name.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(INBOX, name), encoding="utf-8") as f:
+                items.append(json.load(f))
+        except (OSError, ValueError):
+            pass
+    return sorted(items, key=lambda it: it.get("at", 0))
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -562,8 +578,8 @@ class Handler(SimpleHTTPRequestHandler):
         os.replace(tmp, DB)
 
     # Archivos que nunca deben servirse por HTTP (datos, claves, código del servidor).
-    _BLOCKED_EXACT = ("/db.json", "/server.py", "/fly.toml", "/dockerfile", "/package.json", "/package-lock.json")
-    _BLOCKED_PREFIX = ("/.", "/__pycache__", "/node_modules", "/tests", "/src", "/dist")
+    _BLOCKED_EXACT = ("/db.json", "/server.py", "/tunota_mcp.py", "/fly.toml", "/dockerfile", "/package.json", "/package-lock.json")
+    _BLOCKED_PREFIX = ("/.", "/__pycache__", "/node_modules", "/tests", "/src", "/dist", "/inbox")
     # URLs limpias (sin .html): /landing y /legal se sirven directo; las versiones .html
     # redirigen 301 a la limpia para no romper enlaces antiguos.
     _CLEAN_ROUTES = {"/landing": "/landing.html", "/legal": "/legal.html"}
@@ -650,6 +666,12 @@ class Handler(SimpleHTTPRequestHandler):
             with LOCK:
                 data = self._read_db()
             return self._send_json(data)
+        if route == "/api/inbox":
+            if PUBLIC_MODE:
+                return self._send_json({"items": []})
+            if not self._guard():
+                return
+            return self._send_json({"items": read_inbox()})
         return super().do_GET()
 
     def do_POST(self):
@@ -667,6 +689,23 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._send_json({"ok": False, "error": "invalid json"}, 400)
             with LOCK:
                 self._write_db(data)
+            return self._send_json({"ok": True})
+        if route == "/api/inbox/ack":
+            # La app ya agregó estos bloques (y los guardó): se sacan de la bandeja.
+            if PUBLIC_MODE:
+                return self._send_json({"ok": True})
+            if not self._guard():
+                return
+            try:
+                ids = self._read_body_json().get("ids") or []
+            except Exception:
+                return self._send_json({"ok": False, "error": "invalid json"}, 400)
+            for i in ids:
+                if isinstance(i, str) and re.fullmatch(r"mcp[0-9a-f]{12}", i):  # nunca una ruta arbitraria
+                    try:
+                        os.remove(os.path.join(INBOX, i + ".json"))
+                    except FileNotFoundError:
+                        pass
             return self._send_json({"ok": True})
         if route == "/api/curl":
             # Solo en local: en un despliegue público sería un proxy abierto (SSRF)

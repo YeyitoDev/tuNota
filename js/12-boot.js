@@ -88,6 +88,7 @@ function boot() {
           renderAll();
           lastSig = sidebarSig();
           startReminderLoop();
+          pollInbox(); // bloques que deja la IA por MCP
           if (typeof pomoBoot === 'function') pomoBoot(); // retoma el pomodoro si quedó uno vivo
           gcBlobs();
           // En teléfono arranca la versión móvil (tareas, Kanban e ideas rápidas).

@@ -31,6 +31,7 @@ dist-ssr
 # tuNota: datos locales y cache (no subir a repo publico)
 db.json
 db.json.tmp
+inbox/
 *.tmp
 __pycache__/
 *.pyc

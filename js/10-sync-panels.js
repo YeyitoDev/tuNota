@@ -76,6 +76,45 @@ function serverLoad(done) {
     .catch(function () { SERVER = false; done(); });
 }
 
+// ---------- Bandeja del MCP (tunota_mcp.py) ----------
+// La IA deja bloques en la bandeja del servidor en vez de escribir db.json (esta pestaña lo
+// pisaría al guardar). Aquí se agregan con el id del archivo, así una pestaña que ya lo tiene
+// no lo repite, y solo después de guardarlos se sacan de la bandeja.
+var INBOX_TYPES = { markdown: 1, mermaid: 1, text: 1 };
+function applyInboxItems(items) {
+  var added = 0;
+  items.forEach(function (it) {
+    if (!it || getBlockById(it.id) || !getNote(it.noteId) || !INBOX_TYPES[it.type]) return;
+    if (!added) pushUndo('IA (MCP): bloque nuevo');
+    var others = blocksOf(it.noteId);
+    var x = others.reduce(function (m, o) { return Math.max(m, (o.x || 0) + (o.width || 260) + 60); }, 80);
+    var y = others.reduce(function (m, o) { return Math.min(m, o.y || 0); }, others.length ? Infinity : 80);
+    var b = addBlock(it.noteId, it.type, x, y);
+    b.id = it.id;
+    b.content.text = String(it.text || '');
+    logChange('IA (MCP) agreg\u00f3 un bloque', snippet(b.content.text));
+    added++;
+  });
+  if (!added) return;
+  save();
+  renderAll();
+  toast(added === 1 ? 'La IA agreg\u00f3 un bloque a tus hojas.' : 'La IA agreg\u00f3 ' + added + ' bloques a tus hojas.', 'ok');
+}
+function pollInbox() {
+  setTimeout(pollInbox, 5000);
+  if (!SERVER || BACKEND.publicMode || document.hidden) return;
+  apiFetch('api/inbox', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (res) {
+      var items = (res && res.items) || [];
+      if (!items.length) return;
+      applyInboxItems(items);
+      if (!saveHealthy) return; // sin guardar (almacenamiento lleno): se quedan en la bandeja
+      return apiFetch('api/inbox/ack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: items.map(function (it) { return it && it.id; }) }) });
+    })
+    .catch(function () {});
+}
+
 // ---------- Ventana emergente / Sincronización ----------
 var openWins = {};
 var poppedIds = {};
