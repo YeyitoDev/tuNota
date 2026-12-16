@@ -37,6 +37,16 @@ Luego abre `http://localhost:8765`.
 
 Las claves de IA y las integraciones (Tavily, Telegram, iCloud CalDAV) son opcionales y se configuran en un archivo `.env`. Los entornos y el despliegue en Fly.io están en [DEPLOY.md](DEPLOY.md).
 
+## Conectar una IA por MCP
+
+`tunota_mcp.py` deja que una IA (Claude Code, Claude Desktop u otro cliente MCP) lea tus hojas y te agregue notas o diagramas Mermaid con ese contexto.
+
+```bash
+claude mcp add tunota -- python3 /ruta/a/tunota/tunota_mcp.py
+```
+
+Herramientas: `listar_hojas`, `leer_hoja`, `buscar` y `agregar_a_hoja`. La IA lee el `db.json` que guarda `server.py`, así que solo funciona con la app corriendo en local, no en el sitio público. Nunca modifica ni borra lo que ya escribiste: deja cada bloque nuevo en la carpeta `inbox/` y la app lo agrega a la hoja en unos segundos.
+
 ## Pruebas
 
 ```bash
@@ -45,6 +55,7 @@ npm install
 
 ```bash
 npm test
+python3 -m unittest discover -s tests -p '*_test.py'
 ```
 
 ## Cómo está hecho
