@@ -61,14 +61,10 @@ function richToText(root) {
 // en formato de verdad en lugar de quedarse como símbolos sueltos.
 function richFromText(b) {
   var texto = (b.content && b.content.text) || '';
-  var imgs = (b.content && b.content.inlineImages) || [];
   // Las imágenes intercaladas se apartan antes de pasar por markdown y se reponen después.
   var fichas = [];
   texto = texto.replace(/(\d+)/g, function (m, idx) {
-    var item = imgs[parseInt(idx, 10)];
-    var raw = item ? (typeof item === 'string' ? item : item.src) : '';
-    var src = (typeof resolveSrc === 'function' ? resolveSrc(raw) : raw) || '';
-    fichas.push('<img data-inline="' + idx + '" src="' + mdEscape(src) + '" alt="">');
+    fichas.push('<img data-inline="' + idx + '" alt="">'); // el src lo pone richDisplayHtml
     return ' @@IMG' + (fichas.length - 1) + '@@ ';
   });
   var html = texto.trim() ? renderMarkdown(texto) : '';
@@ -98,10 +94,20 @@ function richTasksFromMd(html) {
 function ensureRichHtml(b) {
   b.content = b.content || {};
   var txt = b.content.text || '';
-  if (typeof b.content.html === 'string' && b.content.htmlFrom === txt) return b.content.html;
+  if (typeof b.content.html === 'string' && b.content.htmlFrom === txt) return (b.content.html = richStripSrc(b.content.html));
   b.content.html = richFromText(b);
   b.content.htmlFrom = txt;
   return b.content.html;
+}
+
+// Las imágenes intercaladas se guardan solo con su índice (data-inline) y el src se pone al
+// pintar: guardado dentro del html, cada imagen se duplicaba en base64 en localStorage.
+function richStripSrc(html) { return html.replace(/(<img data-inline="\d+") src="[^"]*"/g, '$1'); }
+function richDisplayHtml(b) {
+  var imgs = (b.content && b.content.inlineImages) || [];
+  return sanitizeRich(ensureRichHtml(b)).replace(/<img data-inline="(\d+)"/g, function (m, i) {
+    return m + ' src="' + mdEscape(resolveSrc(imgItemRaw(imgs[+i]))) + '"';
+  });
 }
 
 // ---------- Limpieza de lo que se pega ----------
@@ -169,7 +175,7 @@ function sanitizeRich(html) {
 // Un contenteditable por bloque. Guarda html y, a la vez, el texto plano equivalente.
 function richCommit(b, ed, label) {
   b.content = b.content || {};
-  b.content.html = sanitizeRich(ed.innerHTML);
+  b.content.html = richStripSrc(sanitizeRich(ed.innerHTML));
   b.content.text = richToText(ed);
   b.content.htmlFrom = b.content.text;   // el html ya está al día con el texto
   touchNote(b.noteId);
@@ -183,7 +189,7 @@ function buildRichEditor(b, opts) {
     spellcheck: opts.spellcheck === false ? 'false' : 'true',
     'data-ph': opts.placeholder || 'Escribe…',
   });
-  ed.innerHTML = sanitizeRich(ensureRichHtml(b));
+  ed.innerHTML = richDisplayHtml(b);
   if (typeof applyNoteTextStyle === 'function') applyNoteTextStyle(ed, b);
 
   var guardar = function () {

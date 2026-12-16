@@ -811,6 +811,7 @@ function card(b) {
   if (window.ResizeObserver) {
     var ro = new ResizeObserver(function () {
       if (!el.isConnected) return;
+      if (b.width === el.offsetWidth && b.height === el.offsetHeight) return; // pintar no es editar
       b.width = el.offsetWidth;
       b.height = el.offsetHeight;
       debouncedSave();

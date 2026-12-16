@@ -179,6 +179,7 @@ function pair(id) {
 function save() {
   data.savedAt = now();
   var dataStr = JSON.stringify(data);
+  lastSavedStr = dataStr;
   var ok = writeLS(LS_DATA, dataStr);
   writeLS(LS_UI, JSON.stringify(ui));
   if (ok) maybeSnapshot(dataStr);
@@ -187,7 +188,21 @@ function save() {
   if (typeof scheduleDriveSync === 'function') scheduleDriveSync(); // copia automática a Google Drive
 }
 var saveT;
+// Lo que se escribe (las ediciones que guardan con debounce) también entra al historial de
+// deshacer, con la foto de lo último guardado: antes, Ctrl+Z restauraba una foto anterior a
+// todo lo escrito después y lo borraba.
+// shortcut: una ráfaga = ediciones separadas por menos de 5 s; si hiciera falta deshacer por
+// bloque, guardar el id del bloque editado en la foto.
+var lastSavedStr = null, editBurstAt = 0;
 function debouncedSave() {
+  var t = now();
+  if (t - editBurstAt > 5000) {
+    var base = lastSavedStr || localStorage.getItem(LS_DATA); // recién abierta: lo que cargó initState
+    base = base && JSON.parse(base);
+    // Sin cambio respecto a lo guardado (p. ej. solo el tema) no hay nada que deshacer.
+    if (base && undoKey(base) !== undoKey(data)) pushUndo('Edici\u00f3n', base);
+  }
+  editBurstAt = t;
   clearTimeout(saveT);
   saveT = setTimeout(save, 300);
 }
@@ -203,9 +218,12 @@ function snippet(t) {
 
 // ---------- Deshacer (Ctrl+Z) ----------
 var undoStack = [];
-function pushUndo(label) {
-  undoStack.push({ blocks: JSON.parse(JSON.stringify(data.blocks)), links: JSON.parse(JSON.stringify(data.links || [])), inks: JSON.parse(JSON.stringify(data.inks || [])), groups: JSON.parse(JSON.stringify(data.groups || [])), noteId: ui.currentNoteId, label: label || '' });
+function undoKey(d) { return JSON.stringify([d.blocks, d.links || [], d.inks || [], d.groups || []]); }
+function pushUndo(label, src) {
+  src = src || data;
+  undoStack.push({ blocks: JSON.parse(JSON.stringify(src.blocks)), links: JSON.parse(JSON.stringify(src.links || [])), inks: JSON.parse(JSON.stringify(src.inks || [])), groups: JSON.parse(JSON.stringify(src.groups || [])), noteId: ui.currentNoteId, label: label || '' });
   if (undoStack.length > 40) undoStack.shift();
+  editBurstAt = now(); // la edición que sigue a una acción ya queda cubierta por esta foto
 }
 function undo() {
   if (!undoStack.length) return;
@@ -501,14 +519,26 @@ function deleteBlock(id) {
   save();
 }
 
+// Solo se combinan bloques de texto con imágenes: de una tabla, un PDF o un diagrama se
+// perdía todo menos el texto al borrar el origen.
+var MERGEABLE = { text: 1, idea: 1 };
+function canMergeBlocks(t, s) { return !!(t && s && t !== s && MERGEABLE[t.type] && MERGEABLE[s.type]); }
 function mergeBlocks(targetId, sourceId) {
-  if (targetId === sourceId) return;
   var t = data.blocks.find(function (x) { return x.id === targetId; });
   var s = data.blocks.find(function (x) { return x.id === sourceId; });
-  if (!t || !s) return;
+  if (!canMergeBlocks(t, s)) return;
   pushUndo('Combinar contenedores');
   var moved = [];
   var srcText = ((s.content && s.content.text) || '').trim();
+  // Las imágenes intercaladas se citan por índice (\u0001N\u0001): al pasar al destino, los
+  // índices del origen van después de los suyos.
+  var srcInline = (s.content && s.content.inlineImages) || [];
+  if (srcInline.length) {
+    t.content = t.content || {};
+    var off = (t.content.inlineImages || []).length;
+    srcText = srcText.replace(/\u0001(\d+)\u0001/g, function (m, i) { return '\u0001' + (+i + off) + '\u0001'; });
+    t.content.inlineImages = (t.content.inlineImages || []).concat(srcInline);
+  }
   if (srcText) {
     t.content = t.content || {};
     var base = (t.content.text || '').replace(/\s+$/, '');

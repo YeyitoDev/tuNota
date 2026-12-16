@@ -25,6 +25,7 @@ function bootApp() {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, { filename: 'js/' + f });
   }
   ctx.resolveSrc = (s) => s;
+  ctx.imgItemRaw = (it) => (typeof it === 'string' ? it : (it && it.src) || ''); // js/07-media.js
   ctx.snippet = (t) => String(t).slice(0, 48);
   ctx.touchNote = () => {};
   ctx.logChange = () => {};
@@ -104,7 +105,21 @@ describe('de texto plano a HTML — al abrir una nota que ya tenías', () => {
     const b = { content: { text: 'antes' + MARCA + '0' + MARCA + 'despues', inlineImages: [{ src: 'blob:abc' }] } };
     const html = app.richFromText(b);
     expect(html).toMatch(/<img data-inline="0"/);
-    expect(html).toMatch(/src="blob:abc"/);
+    expect(html).not.toMatch(/src=/); // el src se pone al pintar, no se guarda
+    expect(app.richDisplayHtml(b)).toMatch(/<img data-inline="0" src="blob:abc"/);
+  });
+
+  it('el html guardado no duplica las imágenes en base64', () => {
+    const b = { content: { text: '', inlineImages: [{ src: 'blob:abc' }] } };
+    const ed = document.createElement('div');
+    ed.innerHTML = 'hola<img data-inline="0" src="data:image/png;base64,AAAA" alt="">';
+    app.richCommit(b, ed);
+    expect(b.content.html).not.toMatch(/base64/);
+    expect(b.content.text).toBe('hola' + MARCA + '0' + MARCA);
+    // Lo guardado antes de este cambio se limpia al pintarlo.
+    b.content.html = 'hola<img data-inline="0" src="data:image/png;base64,AAAA" alt="">';
+    expect(app.richDisplayHtml(b)).toMatch(/src="blob:abc"/);
+    expect(b.content.html).not.toMatch(/base64/);
   });
 
   it('un bloque vacío no inventa contenido', () => {

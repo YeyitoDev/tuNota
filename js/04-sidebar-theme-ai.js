@@ -992,7 +992,7 @@ function currentNoteText() {
       parts.push(b.content.table.rows.map(function (r) { return r.join(' | '); }).join('\n'));
     }
   });
-  return parts.join('\n\n').slice(0, 8000);
+  return parts.join('\n\n').slice(0, AI_MAX_CHARS);
 }
 var aiChat = [];
 function openAI() {
@@ -1162,7 +1162,7 @@ function insertAINote(text) {
     var ta = el.querySelector('.card-ta'); if (ta) ta.value = text;
     // La nota con formato se regenera desde el texto nuevo (ensureRichHtml lo detecta solo).
     var edIA = el.querySelector('.rich-ed');
-    if (edIA && typeof ensureRichHtml === 'function') edIA.innerHTML = sanitizeRich(ensureRichHtml(b));
+    if (edIA && typeof richDisplayHtml === 'function') edIA.innerHTML = richDisplayHtml(b);
   }
   closeAI();
 }
@@ -1237,6 +1237,7 @@ var AI_BLOCK_ACTIONS = [
     prompt: 'Convierte el siguiente texto en un diagrama de flujo. Devuelve SOLO código Mermaid válido que empiece por "flowchart TD" (usa nodos [] para pasos y {} para decisiones con ramas Sí/No). Sin explicaciones ni fences de Markdown.',
   },
 ];
+var AI_MAX_CHARS = 8000;
 function aiBlockText(b) {
   var c = b.content || {};
   if (c.table && c.table.rows) return c.table.rows.map(function (r) { return r.join(' | '); }).join('\n');
@@ -1249,9 +1250,17 @@ function aiCanActOn(b) {
 }
 function aiBlockAction(b, action) {
   if (!aiReady()) { openAI(); return; }
+  var full = aiBlockText(b);
+  var before = b.content && b.content.text;
+  // Reemplazar con una respuesta hecha sobre un recorte, o sin los marcadores de las imágenes
+  // intercaladas, borraría el resto de la nota o sus imágenes.
+  if (action.mode === 'replace' && (full.length > AI_MAX_CHARS || /\u0001\d+\u0001/.test(before || ''))) {
+    toast(full.length > AI_MAX_CHARS ? 'La nota es muy larga para reemplazarla con IA (m\u00e1x. ' + AI_MAX_CHARS + ' caracteres).' : 'La nota tiene im\u00e1genes intercaladas: la IA no la puede reemplazar sin perderlas.', 'warn');
+    return;
+  }
   var el = cardEl(b.id);
   if (el) el.classList.add('ai-busy');
-  var text = aiBlockText(b).slice(0, 8000);
+  var text = full.slice(0, AI_MAX_CHARS);
   var msgs = [
     { role: 'system', content: 'Eres el asistente de escritura de tuNota. Sigues instrucciones al pie de la letra y respondes solo con el resultado pedido.' },
     { role: 'user', content: action.prompt + '\n\n---\n\n' + text },
@@ -1280,6 +1289,12 @@ function aiBlockAction(b, action) {
       focusBlock(mb.id);
       toast('Flujograma creado junto al bloque.', 'ok');
     } else if (action.mode === 'replace') {
+      var cur = getBlockById(b.id); // pudo cambiar (deshacer, otra pestaña) mientras respondía
+      if (!cur || (cur.content && cur.content.text) !== before) {
+        toast('La nota cambi\u00f3 mientras la IA respond\u00eda; no la reemplac\u00e9.', 'warn');
+        return;
+      }
+      b = cur;
       pushUndo('IA: ' + (action.label || 'transformar texto'));
       b.content = b.content || {};
       b.content.text = result;

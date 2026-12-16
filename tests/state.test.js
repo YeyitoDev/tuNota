@@ -104,6 +104,45 @@ describe('02-state.js — selectores y deshacer', () => {
     expect(app.undoStack[0].label).toBe('paso 5');
   });
 
+  it('deshacer una acción no borra lo escrito después', () => {
+    app.save();
+    app.pushUndo('Nuevo bloque');
+    app.data.blocks.push({ id: 'b2', noteId: 'n1', type: 'text', content: { text: 'nuevo' } });
+    app.save();
+    app.editBurstAt = 0; // la edición llega más de 5 s después
+    app.data.blocks[0].content.text = 'hola mundo';
+    app.debouncedSave();
+    app.undo(); // primero se deshace lo escrito…
+    expect(app.data.blocks.map((b) => b.id)).toEqual(['b1', 'b2']);
+    expect(app.data.blocks[0].content.text).toBe('hola');
+    app.undo(); // …y luego la acción
+    expect(app.data.blocks.map((b) => b.id)).toEqual(['b1']);
+  });
+
+  it('guardar sin cambios en bloques no llena el historial', () => {
+    app.save();
+    app.editBurstAt = 0;
+    app.ui.theme = { x: 1 };
+    app.debouncedSave();
+    expect(app.undoStack.length).toBe(0);
+  });
+
+  it('combinar solo une notas e ideas, y conserva las imágenes intercaladas', () => {
+    const M = '\u0001';
+    app.dropLinksFor = () => {};
+    app.data.blocks = [
+      { id: 't', noteId: 'n1', type: 'text', content: { text: 'a' + M + '0' + M, inlineImages: [{ src: 'blob:1' }] } },
+      { id: 's', noteId: 'n1', type: 'idea', content: { text: 'b' + M + '0' + M, inlineImages: [{ src: 'blob:2' }] } },
+      { id: 'tb', noteId: 'n1', type: 'table', content: { table: { rows: [['x']] } } },
+    ];
+    app.mergeBlocks('t', 'tb');
+    expect(app.data.blocks.length).toBe(3); // la tabla no se pierde
+    app.mergeBlocks('t', 's');
+    const t = app.data.blocks.find((b) => b.id === 't');
+    expect(t.content.text).toBe('a' + M + '0' + M + '\n\nb' + M + '1' + M);
+    expect(t.content.inlineImages.map((i) => i.src)).toEqual(['blob:1', 'blob:2']);
+  });
+
   it('undo con la pila vacía no rompe nada', () => {
     const antes = JSON.stringify(app.data);
     app.undo();
