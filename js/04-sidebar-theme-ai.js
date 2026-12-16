@@ -1035,8 +1035,16 @@ function openAI() {
     tokenRow.style.display = BACKEND.tokenRequired ? '' : 'none';   // solo si el servidor exige token
     backendNote.style.display = isBackend ? '' : 'none';
   }
-  provSel.addEventListener('change', function () { syncHints(); });
+  // La clave guardada solo se ofrece para el mismo proveedor y la misma URL: si no, al pulsar
+  // Guardar o Probar se enviaría a un servidor distinto del que la emitió.
+  function keyForCurrent() {
+    var mismo = provSel.value === ui.ai.provider && baseInp.value.trim() === (ui.ai.baseUrl || '');
+    return mismo ? (ui.ai.apiKey || '') : '';
+  }
+  provSel.addEventListener('change', function () { syncHints(); keyInp.value = keyForCurrent(); });
+  baseInp.addEventListener('input', function () { keyInp.value = keyForCurrent(); });
   function applySettings() {
+    if (provSel.value !== ui.ai.provider) ui.ai.model = '';   // el modelo del proveedor anterior daría 404
     ui.ai.provider = provSel.value;
     ui.ai.baseUrl = provSel.value === 'custom' ? baseInp.value.trim() : '';
     ui.ai.apiKey = keyInp.value.trim();

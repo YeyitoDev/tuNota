@@ -252,3 +252,26 @@ describe('cuándo debe aparecer la barra', () => {
     expect(app.fmtSelectionInfo()).toBeNull();
   });
 });
+
+describe('seguridad — contenido importado o de la IA no ejecuta código', () => {
+  let app;
+  beforeEach(() => { app = bootApp(); });
+
+  it('safeUrl deja pasar web, anclas e imágenes y frena javascript:', () => {
+    for (const u of ['https://a.com', '#x', '/ruta', 'nota.md', 'mailto:a@b.c', 'data:image/png;base64,AA']) expect(app.safeUrl(u)).toBe(true);
+    for (const u of ['javascript:alert(1)', 'JaVaScRiPt:x', 'java\tscript:x', ' javascript:x', 'data:text/html,x', 'vbscript:x']) expect(app.safeUrl(u)).toBe(false);
+  });
+
+  it('el markdown no deja salir de un atributo ni crea enlaces javascript:', () => {
+    const img = app.renderMarkdown('![a](x"onerror="alert(1))');
+    expect(img).not.toMatch(/"\s*onerror=/);
+    expect(app.renderMarkdown('[clic](javascript:alert)')).not.toMatch(/href="javascript/i);
+  });
+
+  it('sanitizeRich quita manejadores y enlaces peligrosos sin ejecutarlos', () => {
+    window.__pwn = 0;
+    const out = app.sanitizeRich('<img src="x" onerror="window.__pwn++"><a href="java&#9;script:x">l</a><b>ok</b>');
+    expect(out).toBe('<img src="x"><a>l</a><b>ok</b>');
+    expect(window.__pwn).toBe(0);
+  });
+});

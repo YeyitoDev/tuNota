@@ -23,3 +23,4 @@ jobs:
       - run: rm -f package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - run: python3 -m unittest discover -s tests -p '*_test.py'

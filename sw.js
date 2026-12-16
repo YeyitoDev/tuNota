@@ -2,11 +2,11 @@
    Estrategia network-first para archivos propios (recibes lo último si hay red, y la copia
    cacheada si no la hay). NO tocamos /api/* ni CDNs/servicios externos (dinámicos/sensibles). */
 'use strict';
-var CACHE = 'tunota-v39';
+var CACHE = 'tunota-v40';
 var SHELL = [
   './', './index.html', './styles.css', './note.html', './note.js', './manifest.json', './legal',
   './public/leaf.svg', './public/app-icon.svg', './public/icon-192.png', './public/icon-512.png',
-  './public/fonts/fonts.css',
+  './public/fonts/fonts.css', './public/vendor/perfect-freehand.js',
   './js/01-storage.js', './js/02-state.js', './js/03-dom.js', './js/04-sidebar-theme-ai.js',
   './js/05-topbar-canvas.js', './js/06-markdown-mermaid.js', './js/07-media.js', './js/08-text-exec.js',
   './js/09-interactions.js', './js/10-sync-panels.js', './js/11-features.js', './js/12-boot.js',

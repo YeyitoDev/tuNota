@@ -514,6 +514,8 @@ function ensurePyodide() {
     if (window.loadPyodide) return boot();
     var s = document.createElement('script');
     s.src = PYODIDE_URL + 'pyodide.js';
+    s.integrity = 'sha384-tVslJOEkg7nVRW3Y3/ReGX0NnonNrbcmt1R5qFbQXQdGa2chRkoJYHAjAsv3zoTq';
+    s.crossOrigin = 'anonymous';
     s.onload = boot;
     s.onerror = function () { reject(new Error('No se pudo cargar Pyodide (requiere conexi\u00f3n a internet).')); };
     document.head.appendChild(s);

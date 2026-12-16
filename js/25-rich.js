@@ -68,7 +68,7 @@ function richFromText(b) {
     var item = imgs[parseInt(idx, 10)];
     var raw = item ? (typeof item === 'string' ? item : item.src) : '';
     var src = (typeof resolveSrc === 'function' ? resolveSrc(raw) : raw) || '';
-    fichas.push('<img data-inline="' + idx + '" src="' + src + '" alt="">');
+    fichas.push('<img data-inline="' + idx + '" src="' + mdEscape(src) + '" alt="">');
     return ' @@IMG' + (fichas.length - 1) + '@@ ';
   });
   var html = texto.trim() ? renderMarkdown(texto) : '';
@@ -117,9 +117,17 @@ var RICH_STYLES = ['color', 'background-color', 'font-family', 'font-size', 'fon
 // quita la envoltura pero se conserva el texto; con un <script> eso dejaría su código a la
 // vista como si fuera contenido de la nota.
 var RICH_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, NOSCRIPT: 1, TEMPLATE: 1, LINK: 1, META: 1, TITLE: 1 };
+// Enlaces e imágenes solo con esquemas inofensivos. Se quitan los caracteres de control antes
+// de mirar porque el navegador los ignora: «java\tscript:» también se ejecuta.
+function safeUrl(u) {
+  var s = String(u == null ? '' : u).replace(/[\x00-\x20]/g, '');
+  return !/^[a-z][\w+.-]*:/i.test(s) || /^(https?|mailto|tel|blob):/i.test(s) || /^data:image\//i.test(s);
+}
 function sanitizeRich(html) {
-  var tmp = document.createElement('div');
-  tmp.innerHTML = String(html == null ? '' : html);
+  // <template> parsea sin ejecutar: en un <div> un <img onerror> corre antes de la limpieza.
+  var tpl = document.createElement('template');
+  tpl.innerHTML = String(html == null ? '' : html);
+  var tmp = tpl.content;
   (function limpia(node) {
     Array.prototype.slice.call(node.childNodes).forEach(function (n) {
       if (n.nodeType === 8) { n.remove(); return; }              // comentarios
@@ -135,7 +143,7 @@ function sanitizeRich(html) {
       Array.prototype.slice.call(n.attributes).forEach(function (at) {
         var nombre = at.name.toLowerCase();
         if (nombre === 'href' || nombre === 'src') {
-          if (/^\s*javascript:/i.test(at.value)) n.removeAttribute(at.name);
+          if (!safeUrl(at.value)) n.removeAttribute(at.name);
           return;
         }
         if (nombre === 'data-inline' || nombre === 'data-task' || nombre === 'alt' || nombre === 'color' || nombre === 'face') return;
@@ -154,7 +162,7 @@ function sanitizeRich(html) {
       limpia(n);
     });
   })(tmp);
-  return tmp.innerHTML;
+  return tpl.innerHTML;
 }
 
 // ---------- El editor ----------

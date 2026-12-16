@@ -240,3 +240,15 @@ Scripts de referencia (scratchpad sesión 2026-07-07, reproducibles desde este S
 `drive.js` (Fase 1: importar/recargar/migración/copias/cuota/pop-out),
 `smoke.js` (13 tipos de bloque + paneles), `phase5.js` (plantillas, búsqueda,
 atajos, IA con fetch simulado), `shots.js` (capturas).
+
+## Seguridad (desde 2026-12-16)
+
+- `server.py`: `/api/*` responde 403 si el `Origin` no coincide con el `Host` o si llega por loopback con un
+  `Host` que no es localhost (DNS rebinding). Sin `TUNOTA_TOKEN`, `_guard` solo atiende a loopback: desde la
+  LAN o un Docker local hace falta token. `_blocked_path` decodifica y normaliza la ruta, y no hay listado de
+  carpetas. Las banderas usan `_envflag` (`"0"` apaga). Pruebas: `python3 -m unittest discover -s tests -p '*_test.py'`.
+- Cliente: todo HTML de contenido pasa por `sanitizeRich` (parsea con `<template>`), y los enlaces e imágenes de
+  markdown por `safeUrl` (js/25). Mermaid va en `securityLevel: 'strict'`. Los scripts de CDN van con versión
+  exacta e `integrity`: si subes una versión, recalcula el hash (`openssl dgst -sha384 -binary f | openssl base64 -A`).
+  perfect-freehand es una copia local (`public/vendor/`) porque el paquete ya no publica UMD.
+- Al probar XSS con `<img src="x">`, el navegador pide `/x` y la consola muestra un 404: es la prueba, no un bug.
