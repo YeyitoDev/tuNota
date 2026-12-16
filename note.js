@@ -971,7 +971,9 @@
         if (c.lh) ed.style.lineHeight = c.lh;
         if (c.color) ed.style.color = c.color;
       })(b.content || {});
+      var sucio = false;
       var guardarRich = function () {
+        sucio = false;
         b.content.html = ed.innerHTML;
         b.content.text = nwPlain(ed);
         b.content.htmlFrom = b.content.text;
@@ -989,8 +991,11 @@
         });
       };
       var edT;
-      ed.addEventListener('input', function () { clearTimeout(edT); edT = setTimeout(guardarRich, 250); });
-      ed.addEventListener('blur', guardarRich);
+      ed.addEventListener('input', function () { sucio = true; clearTimeout(edT); edT = setTimeout(guardarRich, 250); });
+      // Solo si hubo cambios: con solo entrar y salir se guardaba lo que había al abrir la
+      // ventana encima de lo editado después en la principal.
+      ed.addEventListener('blur', function () { if (sucio) { clearTimeout(edT); guardarRich(); } });
+      refs.rich = ed;
       body.appendChild(ed);
     } else {
       segs.forEach(function (seg, idx) {
@@ -1144,6 +1149,10 @@
       if (!active || !active.classList || !active.classList.contains('nw-ta')) {
         render();
       }
+    }
+    if (refs.rich && document.activeElement !== refs.rich) {
+      var rhtml = nwRichHtml(b);
+      if (refs.rich.innerHTML !== rhtml) refs.rich.innerHTML = rhtml;
     }
     if (refs.ta && document.activeElement !== refs.ta) {
       var txt = (b.content && b.content.text) || '';

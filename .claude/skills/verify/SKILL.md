@@ -252,3 +252,15 @@ atajos, IA con fetch simulado), `shots.js` (capturas).
   exacta e `integrity`: si subes una versión, recalcula el hash (`openssl dgst -sha384 -binary f | openssl base64 -A`).
   perfect-freehand es una copia local (`public/vendor/`) porque el paquete ya no publica UMD.
 - Al probar XSS con `<img src="x">`, el navegador pide `/x` y la consola muestra un 404: es la prueba, no un bug.
+
+## Pérdida de datos (desde 2026-12-16)
+- Deshacer: `debouncedSave` (todo lo que se escribe) mete una foto de lo último guardado (`lastSavedStr`) al
+  empezar cada ráfaga de edición (>5 s sin editar); `undoKey` evita fotos sin cambios en bloques. El
+  ResizeObserver de las tarjetas solo guarda si el tamaño cambió, si no llenaría el historial al pintar.
+- Combinar al soltar (`canMergeBlocks`): solo `text`/`idea`; remapea los índices `\u0001N\u0001` de las imágenes intercaladas.
+- `seed()` marca `seeded: true`; `serverLoad` trata esos datos como más viejos que el servidor (solo en esa carga).
+- HTML enriquecido: `img[data-inline]` se guarda SIN `src` (`richStripSrc`); pintar siempre con `richDisplayHtml(b)`.
+- IA en modo `replace`: no actúa si el texto pasa de `AI_MAX_CHARS` o tiene imágenes intercaladas, y no
+  reemplaza si el bloque cambió mientras respondía.
+- Pop-out (`note.js`): el blur del editor rico solo guarda si hubo `input`; `onExternal` refresca `refs.rich`.
+- Script e2e de referencia: escenarios A–F (siembra, deshacer, combinar, imágenes, pop-out, IA) con db.json sembrado.

@@ -173,7 +173,7 @@ function attachDragHandler(head, el, b) {
       var under = document.elementFromPoint(cx, cy);
       el.style.pointerEvents = '';
       var c = under && under.closest ? under.closest('.card') : null;
-      return c && c !== el ? c : null;
+      return c && canMergeBlocks(getBlockById(c.getAttribute('data-id')), b) ? c : null;
     };
     var doMove = function (ev) {
       if (!moved) {

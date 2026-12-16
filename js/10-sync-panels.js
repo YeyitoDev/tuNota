@@ -59,12 +59,15 @@ function serverSaveNow() {
 function serverLoad(done) {
   if (!window.fetch) { done(); return; }
   var local = data;
+  // Solo cuenta en esta primera carga: luego ya puede tener ediciones sin subir.
+  var seeded = !!(local && local.seeded);
+  if (local) delete local.seeded;
   apiFetch('api/data', { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw 0; return r.json(); })
     .then(function (srv) {
       SERVER = true;
       if (srv && srv.notebooks && srv.notebooks.length) {
-        var srvAt = srv.savedAt || 0, locAt = (local && local.savedAt) || 0;
+        var srvAt = srv.savedAt || 0, locAt = seeded ? 0 : ((local && local.savedAt) || 0);
         if (srvAt >= locAt) {
           data = srv; normalizeData();
           writeLS(LS_DATA, JSON.stringify(data));
@@ -239,9 +242,9 @@ function syncCanvasCards() {
     }
     // Igual para las notas con formato: se repinta salvo que sea justo la que estás editando.
     var edRich = el.querySelector('.rich-ed');
-    if (edRich && document.activeElement !== edRich && typeof ensureRichHtml === 'function') {
-      var htmlFresco = ensureRichHtml(blk);
-      if (edRich.innerHTML !== htmlFresco) edRich.innerHTML = sanitizeRich(htmlFresco);
+    if (edRich && document.activeElement !== edRich && typeof richDisplayHtml === 'function') {
+      var htmlFresco = richDisplayHtml(blk);
+      if (edRich.innerHTML !== htmlFresco) edRich.innerHTML = htmlFresco;
     }
     el.style.left = blk.x + 'px';
     el.style.top = blk.y + 'px';

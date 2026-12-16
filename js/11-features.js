@@ -22,6 +22,7 @@ function seed() {
     notebooks: [nb], sections: [sec], notes: [note], blocks: [b1, b2],
     log: [{ id: uid(), ts: t, action: 'Proyecto creado', detail: 'Bienvenida a tuNota' }],
     savedAt: t,
+    seeded: true, // serverLoad: la bienvenida de un navegador nuevo no pisa lo del servidor
   };
 }
 
