@@ -499,31 +499,9 @@ function runCurlBlock(b, ta, out, status, runBtn) {
     });
 }
 // ---------- Ejecuci\u00f3n de Python (Pyodide, en el navegador) ----------
-var PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/';
-var _pyodide = null, _pyLoading = null;
-function ensurePyodide() {
-  if (_pyodide) return Promise.resolve(_pyodide);
-  if (_pyLoading) return _pyLoading;
-  _pyLoading = new Promise(function (resolve, reject) {
-    function boot() {
-      if (!window.loadPyodide) { reject(new Error('Pyodide no disponible.')); return; }
-      window.loadPyodide({ indexURL: PYODIDE_URL })
-        .then(function (py) { _pyodide = py; resolve(py); })
-        .catch(reject);
-    }
-    if (window.loadPyodide) return boot();
-    var s = document.createElement('script');
-    s.src = PYODIDE_URL + 'pyodide.js';
-    s.integrity = 'sha384-tVslJOEkg7nVRW3Y3/ReGX0NnonNrbcmt1R5qFbQXQdGa2chRkoJYHAjAsv3zoTq';
-    s.crossOrigin = 'anonymous';
-    s.onload = boot;
-    s.onerror = function () { reject(new Error('No se pudo cargar Pyodide (requiere conexi\u00f3n a internet).')); };
-    document.head.appendChild(s);
-  });
-  return _pyLoading;
-}
 var PY_HARNESS = [
-  'import sys, io, traceback, contextlib',
+  'import sys, io, os, traceback, contextlib',
+  "os.environ.setdefault('MPLBACKEND', 'Agg')  # en el Worker no hay document para el backend web",
   '_buf = io.StringIO()',
   '_err = None',
   '_img = None',
@@ -545,25 +523,113 @@ var PY_HARNESS = [
   '    _err = traceback.format_exc()',
   '_out_text = _buf.getvalue()',
 ].join('\n');
+var PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/';
+var PYODIDE_SRI = 'tVslJOEkg7nVRW3Y3/ReGX0NnonNrbcmt1R5qFbQXQdGa2chRkoJYHAjAsv3zoTq'; // sha384 de pyodide.js
+var PY_TIMEOUT_MS = 30000;
+// Python corre en un Worker creado dentro de un iframe sandbox (origen opaco): no congela la
+// pestaña, se corta si pasa de PY_TIMEOUT_MS y no puede leer localStorage, IndexedDB ni la API
+// de tuNota (antes corría en el hilo principal con acceso a todo).
+var _pyFrame = null, _pyReady = null, _pyCalls = {}, _pySeq = 0;
+
+// Corre en el Worker (se pasa como texto). El primer mensaje trae pyodide.js ya verificado
+// por la página: importScripts no admite SRI y en un origen opaco no hay crypto.subtle.
+function pyWorkerMain(cfg) {
+  var ready = null;
+  onmessage = function (e) {
+    if (e.data.src) {
+      importScripts(URL.createObjectURL(new Blob([e.data.src], { type: 'text/javascript' })));
+      ready = loadPyodide({ indexURL: cfg.url });
+      return;
+    }
+    var id = e.data.id, code = e.data.code;
+    ready.then(function (py) {
+      postMessage({ id: id, status: 'Preparando paquetes…' });
+      return py.loadPackagesFromImports(code).catch(function () {}).then(function () { return py; });
+    }).then(function (py) {
+      postMessage({ id: id, status: 'Ejecutando…', running: true });
+      py.globals.set('_USER_CODE', code);
+      return py.runPythonAsync(cfg.harness).then(function () {
+        var g = function (k) { var v = py.globals.get(k); return v ? String(v) : ''; };
+        postMessage({ id: id, done: true, text: g('_out_text'), error: g('_err'), img: g('_img') });
+      });
+    }).catch(function (err) {
+      postMessage({ id: id, done: true, fail: String((err && err.message) || err) });
+    });
+  };
+}
+// Corre en el iframe: crea el Worker y reenvía mensajes en ambos sentidos.
+function pyFrameMain(cfg, workerSrc) {
+  var w = new Worker(URL.createObjectURL(new Blob(['(' + workerSrc + ')(' + JSON.stringify(cfg) + ')'], { type: 'text/javascript' })));
+  w.onmessage = function (e) { parent.postMessage(e.data, '*'); };
+  addEventListener('message', function (e) { if (e.source === parent) w.postMessage(e.data, e.data.src ? [e.data.src] : []); });
+  parent.postMessage({ ready: true }, '*');
+}
+function pyKill(msg) {
+  if (_pyFrame) _pyFrame.remove();
+  _pyFrame = null; _pyReady = null;
+  Object.keys(_pyCalls).forEach(function (id) { var c = _pyCalls[id]; clearTimeout(c.timer); c.reject(new Error(msg)); });
+  _pyCalls = {};
+}
+window.addEventListener('message', function (e) {
+  if (!_pyFrame || e.source !== _pyFrame.contentWindow) return;
+  var m = e.data || {};
+  if (m.ready) { _pyFrame._resolve(); return; }
+  var c = _pyCalls[m.id];
+  if (!c) return;
+  if (m.status) c.onStatus(m.status);
+  if (m.running) c.timer = setTimeout(function () { pyKill('Tiempo agotado: Python se detuvo a los ' + (PY_TIMEOUT_MS / 1000) + ' s.'); }, PY_TIMEOUT_MS);
+  if (!m.done) return;
+  clearTimeout(c.timer);
+  delete _pyCalls[m.id];
+  if (m.fail) c.reject(new Error(m.fail)); else c.resolve(m);
+});
+function pySandbox() {
+  if (_pyReady) return _pyReady;
+  _pyReady = fetch(PYODIDE_URL + 'pyodide.js').then(function (r) {
+    if (!r.ok) throw 0;
+    return r.arrayBuffer();
+  }).catch(function () {
+    throw new Error('No se pudo cargar Pyodide (requiere conexión a internet).');
+  }).then(function (src) {
+    return crypto.subtle.digest('SHA-384', src).then(function (hash) {
+      if (btoa(String.fromCharCode.apply(null, new Uint8Array(hash))) !== PYODIDE_SRI) throw new Error('Pyodide no pasó la verificación de integridad.');
+      return pyFrame(src);
+    });
+  });
+  _pyReady.catch(function () { _pyReady = null; }); // un fallo de red no deja Python roto hasta recargar
+  return _pyReady;
+}
+function pyFrame(src) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts');
+    f.style.display = 'none';
+    f._resolve = function () { f.contentWindow.postMessage({ src: src }, '*', [src]); resolve(); };
+    var cfg = { url: PYODIDE_URL, harness: PY_HARNESS };
+    f.srcdoc = '<script>(' + pyFrameMain + ')(' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ', ' +
+      JSON.stringify(String(pyWorkerMain)).replace(/</g, '\\u003c') + ')<\/script>';
+    _pyFrame = f;
+    document.body.appendChild(f);
+  });
+}
+function runPython(code, onStatus) {
+  return pySandbox().then(function () {
+    return new Promise(function (resolve, reject) {
+      var id = ++_pySeq;
+      _pyCalls[id] = { resolve: resolve, reject: reject, onStatus: onStatus, timer: 0 };
+      _pyFrame.contentWindow.postMessage({ id: id, code: code }, '*');
+    });
+  });
+}
 function runPythonBlock(b, ta, out, status, runBtn) {
   b.content.text = ta.value;
   var code = ta.value || '';
-  if (!code.trim()) { status.textContent = 'Escribe c\u00f3digo Python'; status.className = 'mono-status err'; return; }
-  status.textContent = 'Cargando Python\u2026'; status.className = 'mono-status';
+  if (!code.trim()) { status.textContent = 'Escribe código Python'; status.className = 'mono-status err'; return; }
+  status.textContent = 'Cargando Python…'; status.className = 'mono-status';
   runBtn.disabled = true;
   var t0 = Date.now();
-  ensurePyodide().then(function (py) {
-    status.textContent = 'Preparando paquetes\u2026';
-    return py.loadPackagesFromImports(code).catch(function () {}).then(function () { return py; });
-  }).then(function (py) {
-    status.textContent = 'Ejecutando\u2026';
-    py.globals.set('_USER_CODE', code);
-    return py.runPythonAsync(PY_HARNESS).then(function () { return py; });
-  }).then(function (py) {
-    var text = py.globals.get('_out_text');
-    var err = py.globals.get('_err');
-    var img = py.globals.get('_img');
-    var res = { text: text ? String(text) : '', error: err ? String(err) : '', img: img ? storeBlob('data:image/png;base64,' + String(img)) : '', timeMs: Date.now() - t0 };
+  runPython(code, function (s) { status.textContent = s; }).then(function (r) {
+    var res = { text: r.text, error: r.error, img: r.img ? storeBlob('data:image/png;base64,' + r.img) : '', timeMs: Date.now() - t0 };
     b.content.result = res;
     renderPyResult(res, out, status);
     logChange('Python ejecutado', res.error ? 'con error' : 'ok');
