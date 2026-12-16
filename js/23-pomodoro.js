@@ -55,7 +55,7 @@ function pomoStart(src, id, mins, mode) {
   save();
   pomoLoop();
   pomoRefreshUI(true);
-  toast((mode === 'focus' ? '🍅 ' + m + ' min de foco · ' : '☕ Descanso de ' + m + ' min · ') + data.pomo.title, 'ok');
+  toast((mode === 'focus' ? m + ' min de foco · ' : 'Descanso de ' + m + ' min · ') + data.pomo.title, 'ok');
 }
 function pomoPause() {
   var s = pomoGet();
@@ -113,15 +113,15 @@ function pomoFinish() {
   data.pomo = null;
   logChange(eraFoco ? 'Pomodoro completado' : 'Descanso terminado', titulo);
   save();
-  if (typeof notify === 'function') notify(eraFoco ? '🍅 Pomodoro completado' : '☕ Fin del descanso', titulo);
+  if (typeof notify === 'function') notify(eraFoco ? 'Pomodoro completado' : 'Fin del descanso', titulo);
   if (typeof playBeep === 'function') playBeep();
   if (eraFoco && cfg.autoRest && cfg.rest > 0 && ref) {
     pomoStart(src, id, cfg.rest, 'rest');
     if (typeof toastAction === 'function') {
-      toastAction('🍅 ¡Pomodoro completado! Descanso de ' + cfg.rest + ' min.', 'Saltar descanso', function () { pomoStop(); });
+      toastAction('¡Pomodoro completado! Descanso de ' + cfg.rest + ' min.', 'Saltar descanso', function () { pomoStop(); });
     }
   } else {
-    toast(eraFoco ? '🍅 ¡Pomodoro completado!' : '☕ Descanso terminado. ¿Otra ronda?', 'ok');
+    toast(eraFoco ? '¡Pomodoro completado!' : 'Descanso terminado. ¿Otra ronda?', 'ok');
     pomoRefreshUI(true);
   }
 }
@@ -165,7 +165,7 @@ function pomoBar() {
   if (!s) return null;
   var foco = s.mode === 'focus';
   var bar = h('div', { class: 'pomo-bar' + (foco ? '' : ' is-rest') + (s.paused ? ' is-paused' : '') });
-  bar.appendChild(h('span', { class: 'pomo-emoji' }, foco ? '🍅' : '☕'));
+  bar.appendChild(icon(foco ? 'clock' : 'coffee', 'pomo-emoji'));
   bar.appendChild(h('span', { class: 'pomo-clock', 'data-pomo-clock': '1' }, pomoFmt(pomoLeft(s))));
   bar.appendChild(h('div', { class: 'pomo-what' },
     h('strong', {}, foco ? 'Enfocado en' : 'Descanso'),
@@ -189,13 +189,13 @@ function pomoRowBtn(src, id) {
     var chip = h('button', { class: 'pomo-chip on' + (s.paused ? ' paused' : ''),
       title: s.paused ? 'En pausa — clic para reanudar' : 'En marcha — clic para pausar',
       onclick: function (e) { e.stopPropagation(); s.paused ? pomoResume() : pomoPause(); } },
-      s.mode === 'focus' ? '🍅' : '☕', h('span', { 'data-pomo-clock': '1' }, pomoFmt(pomoLeft(s))));
+      icon(s.mode === 'focus' ? 'clock' : 'coffee'), h('span', { 'data-pomo-clock': '1' }, pomoFmt(pomoLeft(s))));
     return chip;
   }
   var titulo = 'Enfocar ' + pomoCfg().focus + ' min en esto (pomodoro)';
   if (hechos) titulo += ' · ' + hechos + (hechos === 1 ? ' pomodoro hecho' : ' pomodoros hechos') + (mins ? ' · ' + mins + ' min' : '');
   var btn = h('button', { class: 'pomo-chip' + (hechos ? ' has-done' : ''), title: titulo },
-    '🍅', hechos ? h('span', {}, '×' + hechos) : null);
+    icon('clock'), hechos ? h('span', {}, '×' + hechos) : null);
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
     if (e.altKey) { pomoStart(src, id); return; }   // Alt = arranca con la duración de siempre
@@ -243,7 +243,7 @@ function pomoPicker(src, id, anchor) {
   var ref = pomoRefOf(src, id);
   if (pomoDoneOf(ref)) {
     pop.appendChild(h('div', { class: 'cm-info' },
-      h('span', {}, '🍅 ' + pomoDoneOf(ref) + ' · ' + pomoMinsOf(ref) + ' min enfocados'),
+      h('span', {}, pomoDoneOf(ref) + ' · ' + pomoMinsOf(ref) + ' min enfocados'),
       h('button', { class: 'cm-mini', onclick: function () {
         ref.pomos = 0; ref.focusMs = 0; save(); closeTopbarMenu();
         if (typeof refreshTareas === 'function') refreshTareas(true);

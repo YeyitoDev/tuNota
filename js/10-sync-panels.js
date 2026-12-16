@@ -313,11 +313,11 @@ function getIntegrations() {
     {
       name: 'Mermaid',
       desc: 'Diagramas de texto (flowchart, secuencia, swimlanes\u2026)',
-      version: mmdVer ? mmdVer : '11 (latest)',
-      requested: '11 (latest)',
+      version: mmdVer ? mmdVer : '11.17.2',
+      requested: '11.17.2',
       ok: mmdLoaded,
       statusText: mmdLoaded ? 'Cargado' : 'No disponible (requiere internet)',
-      url: 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js',
+      url: 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js',
     },
     {
       name: 'Servidor local (API)',

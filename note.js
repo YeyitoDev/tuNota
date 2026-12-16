@@ -179,13 +179,13 @@
   function icon(name) { return h('span', { class: 'icon', html: ICONS[name] || '' }); }
 
   // ---------- Markdown (mismo parser que la app principal) ----------
-  function mdEscape(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function mdEscape(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function mdInline(text) {
     var codes = [];
     text = text.replace(/`([^`]+)`/g, function (m, c) { codes.push('<code class="md-code">' + mdEscape(c) + '</code>'); return '\u0000IC' + (codes.length - 1) + '\u0000'; });
     text = mdEscape(text);
-    text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, '<img alt="$1" src="$2">');
-    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, function (m, alt, u) { return safeUrl(u) ? '<img alt="' + alt + '" src="' + u + '">' : alt; });
+    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, function (m, t, u) { return safeUrl(u) ? '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>' : t; });
     text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     text = text.replace(/__([^_]+)__/g, '<strong>$1</strong>');
     text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
@@ -202,7 +202,7 @@
   // ventana es independiente y no comparte los módulos de la app.
   function nwRichHtml(b) {
     var c = b.content || {};
-    if (typeof c.html === 'string' && c.htmlFrom === (c.text || '')) return c.html;
+    if (typeof c.html === 'string' && c.htmlFrom === (c.text || '')) return sanitizeRich(c.html);
     return (c.text || '').trim() ? renderMarkdown(c.text) : '';
   }
   function nwPlain(root) {
@@ -294,7 +294,7 @@
   function ensureMermaid() {
     if (!window.mermaid) return false;
     if (!mermaidReady) {
-      try { window.mermaid.initialize({ startOnLoad: false, securityLevel: 'loose', theme: 'neutral', suppressErrorRendering: true, flowchart: { htmlLabels: false }, fontFamily: 'Nunito, system-ui, sans-serif' }); mermaidReady = true; } catch (e) {}
+      try { window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral', suppressErrorRendering: true, flowchart: { htmlLabels: false }, fontFamily: 'Nunito, system-ui, sans-serif' }); mermaidReady = true; } catch (e) {}
     }
     return true;
   }

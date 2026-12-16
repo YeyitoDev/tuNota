@@ -271,7 +271,7 @@ function openTareas(view) {
 
   var sel = h('select', { class: 'kanban-filter', title: 'Filtrar por libro (lo que crees con el filtro puesto va a ese libro)' });
   sel.appendChild(h('option', { value: '' }, 'Todos los libros'));
-  sel.appendChild(h('option', { value: '__inbox' }, '📥 Bandeja (sin libro)'));
+  sel.appendChild(h('option', { value: '__inbox' }, 'Bandeja (sin libro)'));
   notebooksAll().forEach(function (nb) {
     if (nb.inbox) return; // ya está arriba como «Bandeja»
     sel.appendChild(h('option', { value: nb.id }, (nb.emoji ? nb.emoji + ' ' : '') + nb.name));
@@ -509,7 +509,7 @@ function renderTareasLista(body) {
   } else {
     tasks.sort(tareasListCmp);
     tasks.forEach(function (it) { list.appendChild(it.src === 'task' ? taskRow(it.ref) : blockRow(it.ref)); });
-    if (!tasks.length) list.appendChild(h('p', { class: 'tree-empty' }, 'Nada pendiente con estos filtros. 🌿'));
+    if (!tasks.length) list.appendChild(h('p', { class: 'tree-empty' }, 'Nada pendiente con estos filtros.'));
   }
   body.appendChild(list);
   if (!historial) renderMdTasks(body);
@@ -566,7 +566,7 @@ function renderMdTasks(body) {
     grupos.forEach(function (g) {
       var note = getNote(g.b.noteId);
       wrap.appendChild(h('button', { class: 'tareas-md-note', title: 'Abrir la hoja', onclick: function () { closeTareas(); selectNote(g.b.noteId); } },
-        '📄 ' + ((note && note.title) || 'Nota'), h('span', { class: 'tareas-md-path' }, bookLineOf(g.b))));
+        ((note && note.title) || 'Nota'), h('span', { class: 'tareas-md-path' }, bookLineOf(g.b))));
       g.items.forEach(function (x) {
         var chk = h('input', { type: 'checkbox' });
         chk.addEventListener('change', function () { mdTaskToggle(g.b, x.ln); renderTareas(); });
@@ -676,7 +676,7 @@ function taskRow(t) {
   var dc = dueChip(t, t.done); if (dc) meta.appendChild(dc);
   if (t.blocked) meta.appendChild(waitChip(t));
   var bk = planBookOf(t), bnb = bk && getNotebook(bk);
-  if (bnb && ui.kanbanBook !== bk) meta.appendChild(h('span', { class: 'planner-book-chip', title: 'Libro' }, (bnb.emoji || '📓') + ' ' + bnb.name));
+  if (bnb && ui.kanbanBook !== bk) meta.appendChild(h('span', { class: 'planner-book-chip', title: 'Libro' }, (bnb.emoji ? bnb.emoji + ' ' : '') + bnb.name));
   if (t.remindAt && t.remindAt > now()) {
     meta.appendChild(h('span', { class: 'planner-remind-chip', title: 'Sonará a las ' + planFmtTime(t.remindAt) }, '⏰ ' + planFmtTime(t.remindAt)));
   }
@@ -845,7 +845,7 @@ function renderTareaDetalle(body, it) {
     dueChip(x, closed))));
   if (isTask) {
     var bsel = h('select', { class: 'kanban-filter' });
-    bsel.appendChild(h('option', { value: '' }, '📥 Bandeja (sin libro)'));
+    bsel.appendChild(h('option', { value: '' }, 'Bandeja (sin libro)'));
     notebooksAll().forEach(function (nb) { if (!nb.inbox) bsel.appendChild(h('option', { value: nb.id }, (nb.emoji ? nb.emoji + ' ' : '') + nb.name)); });
     bsel.value = x.bookId && getNotebook(x.bookId) ? x.bookId : '';
     bsel.addEventListener('change', function () { planSetBook(x, bsel.value); renderTareas(); });
@@ -1065,7 +1065,7 @@ function bookLineOf(b) {
   var note = getNote(b.noteId);
   var sec = note ? getSection(note.sectionId) : null;
   var nb = sec ? getNotebook(sec.notebookId) : null;
-  return nb ? ((nb.emoji ? nb.emoji + ' ' : '📓 ') + nb.name + (sec ? ' · ' + sec.name : '')) : (sec ? sec.name : '');
+  return nb ? ((nb.emoji ? nb.emoji + ' ' : '') + nb.name + (sec ? ' · ' + sec.name : '')) : (sec ? sec.name : '');
 }
 // Editar el texto de una tarjeta del lienzo (y mantener el título de su hoja en sintonía).
 function blockSetText(b, v) {

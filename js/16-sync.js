@@ -109,7 +109,7 @@ function openSyncPanel() {
   var body = h('div', { class: 'log-body sync-body' });
 
   // --- Apple ---
-  body.appendChild(h('div', { class: 'sync-sec-title' }, '🍎 Apple — Calendario y Recordatorios'));
+  body.appendChild(h('div', { class: 'sync-sec-title' }, 'Apple — Calendario y Recordatorios'));
   body.appendChild(h('p', { class: 'sync-hint' }, 'Crea una «contraseña específica de app» en appleid.apple.com (Inicio de sesión y seguridad). Se envía a tu servidor, que escribe en tu Calendario y Recordatorios de iCloud vía CalDAV. Requiere «py server.py».'));
   var aId = h('input', { class: 'sync-inp', type: 'email', placeholder: 'tu-apple-id@icloud.com', value: (ui.apple && ui.apple.id) || '' });
   aId.addEventListener('input', function () { ui.apple.id = aId.value.trim(); save(); });
@@ -124,7 +124,7 @@ function openSyncPanel() {
     h('button', { class: 'sync-btn primary', onclick: function () { appleSyncNow(false); } }, icon('bell'), 'Sincronizar ahora')));
 
   // --- Google Drive ---
-  body.appendChild(h('div', { class: 'sync-sec-title' }, '☁️ Google Drive — copia de seguridad de archivos'));
+  body.appendChild(h('div', { class: 'sync-sec-title' }, 'Google Drive — copia de seguridad de archivos'));
   body.appendChild(h('p', { class: 'sync-hint' }, 'Crea un «ID de cliente de OAuth» (tipo Aplicación web) en Google Cloud Console y autoriza este origen. Sube y restaura una copia completa (notas + imágenes) en tu Drive. La copia automática se pausa cuando caduca la sesión de Google (vuelve a pulsar «Copia ahora»).'));
   var dId = h('input', { class: 'sync-inp', type: 'text', placeholder: 'xxxxx.apps.googleusercontent.com', value: (ui.drive && ui.drive.clientId) || '' });
   dId.addEventListener('input', function () { ui.drive.clientId = dId.value.trim(); driveTokenClient = null; driveToken = null; save(); });

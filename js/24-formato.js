@@ -95,7 +95,7 @@ var FMT_STYLES = [
   { key: 'italic',    cmd: 'italic',        label: 'I',   title: 'Cursiva (⌘/Ctrl+I)',   cls: 'fb-italic' },
   { key: 'underline', cmd: 'underline',     label: 'U',   title: 'Subrayado (⌘/Ctrl+U)', cls: 'fb-under' },
   { key: 'strike',    cmd: 'strikeThrough', label: 'S',   title: 'Tachado',              cls: 'fb-strike' },
-  { key: 'mark',      cmd: 'mark',          label: '🖍',  title: 'Resaltar',             cls: 'fb-mark' },
+  { key: 'mark',      cmd: 'mark',          label: '',   title: 'Resaltar',             cls: 'fb-mark', icon: 'highlighter' },
   { key: 'code',      cmd: 'code',          label: '</>', title: 'Código',               cls: 'fb-code' },
 ];
 function ensureFmtBar() {
@@ -107,7 +107,7 @@ function ensureFmtBar() {
 
   // ---- Fila 1: lo que tocas a cada rato ----
   FMT_STYLES.forEach(function (st) {
-    fila1.appendChild(fmtBtn(st.label, st.title, withEd(function (b, ed) { applyStyleCmd(b, ed, st); }), st.cls));
+    fila1.appendChild(fmtBtn(st.icon ? icon(st.icon) : st.label, st.title, withEd(function (b, ed) { applyStyleCmd(b, ed, st); }), st.cls));
   });
   fila1.appendChild(fmtSep());
   fila1.appendChild(fmtBtn('H▾', 'Título del párrafo', withEd(function (b, ed, e) {
@@ -145,7 +145,7 @@ function ensureFmtBar() {
   fila2.appendChild(fmtBtn('A', 'Color del texto', withEd(function (b, ed, e) { openFmtColor(e.currentTarget, b, ed, 'foreColor'); }), 'fmt-color'));
   fila2.appendChild(fmtBtn('▉', 'Color de fondo del texto', withEd(function (b, ed, e) { openFmtColor(e.currentTarget, b, ed, 'hiliteColor'); }), 'fmt-bg'));
   fila2.appendChild(fmtSep());
-  fila2.appendChild(fmtBtn('🔗', 'Vincular la selección a un bloque, nota, imagen o PDF', withEd(function (b, ed, e) {
+  fila2.appendChild(fmtBtn(icon('link'), 'Vincular la selección a un bloque, nota, imagen o PDF', withEd(function (b, ed, e) {
     var texto = String(window.getSelection());
     if (!texto.trim()) { toast('Selecciona primero el texto que quieres vincular.', 'warn'); return; }
     openHlinkPicker(b, texto.trim(), e.currentTarget);

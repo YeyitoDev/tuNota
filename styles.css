@@ -6142,6 +6142,8 @@ body.resizing-free { cursor: nwse-resize; user-select: none; }
 /* ---------- Topbar: menú "⋯" y estado vacío ---------- */
 .topbar-pop {
   width: 250px;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
 }
 .empty-ico {
   animation: leafFloat 4.5s ease-in-out infinite;

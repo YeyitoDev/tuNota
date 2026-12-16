@@ -631,7 +631,7 @@ function buildImageEditor(b, index, baseImg) {
   var size = h('input', { type: 'range', class: 'imed-size', min: '1', max: '48', value: String(st.size), title: 'Grosor' }); size.addEventListener('input', function () { st.size = +size.value; });
   function composite() { var c = st.crop; st.crop = null; redraw(); st.crop = c; return canvas; }
   function applyCrop() {
-    if (!st.crop || Math.abs(st.crop.w) < 8 || Math.abs(st.crop.h) < 8) { toast('Elige ✂ y marca sobre la imagen el área a recortar.', 'warn'); return; }
+    if (!st.crop || Math.abs(st.crop.w) < 8 || Math.abs(st.crop.h) < 8) { toast('Elige Recortar y marca sobre la imagen el área a recortar.', 'warn'); return; }
     var c = st.crop, x = Math.round(Math.min(c.x, c.x + c.w)), y = Math.round(Math.min(c.y, c.y + c.h)), w = Math.round(Math.abs(c.w)), hh = Math.round(Math.abs(c.h));
     var src = composite(), tmp = document.createElement('canvas'); tmp.width = w; tmp.height = hh;
     tmp.getContext('2d').drawImage(src, x, y, w, hh, 0, 0, w, hh);
@@ -647,15 +647,15 @@ function buildImageEditor(b, index, baseImg) {
     closeImageEditor();
   }
   var toolbar = h('div', { class: 'imed-tools' },
-    toolBtn('move', '✥', 'Mover: arrastra un texto o anotación ya colocado'),
-    toolBtn('draw', '✏️', 'Dibujar'), toolBtn('arrow', '↗', 'Flecha / señalar un punto'),
+    toolBtn('move', icon('move'), 'Mover: arrastra un texto o anotación ya colocado'),
+    toolBtn('draw', icon('pencil'), 'Dibujar'), toolBtn('arrow', '↗', 'Flecha / señalar un punto'),
     toolBtn('rect', '▭', 'Rectángulo'), toolBtn('ellipse', '◯', 'Elipse'),
-    toolBtn('text', 'T', 'Nota de texto sobre la imagen'), toolBtn('crop', '✂', 'Recortar (marca el área)'),
+    toolBtn('text', 'T', 'Nota de texto sobre la imagen'), toolBtn('crop', icon('crop'), 'Recortar (marca el área)'),
     h('span', { class: 'imed-sep' }), color, size,
     h('button', { class: 'imed-btn', title: 'Deshacer (Ctrl+Z)', onclick: function () { _imedUndoFn(); } }, '⟲'),
     h('button', { class: 'imed-btn', title: 'Aplicar el recorte marcado', onclick: applyCrop }, 'Recortar'),
     h('span', { class: 'imed-sep' }),
-    h('button', { class: 'imed-btn', title: 'Descargar la imagen editada', onclick: doDownload }, '⬇'),
+    h('button', { class: 'imed-btn', title: 'Descargar la imagen editada', onclick: doDownload }, icon('download')),
     h('button', { class: 'imed-btn', title: 'Duplicar el bloque de imagen', onclick: function () { duplicateBlock(b); closeImageEditor(); } }, 'Duplicar'),
     h('span', { class: 'card-spacer' }),
     h('button', { class: 'imed-btn ghost', title: 'Cerrar sin guardar (Esc)', onclick: closeImageEditor }, 'Cancelar'),

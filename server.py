@@ -5,6 +5,7 @@ import base64
 import gzip
 import json
 import os
+import posixpath
 import shlex
 import socket
 import ssl
@@ -58,6 +59,11 @@ def _envfirst(*names, **kw):
     return kw.get("default", "")
 
 
+def _envflag(*names):
+    """Bandera booleana del entorno: "0", "false", "no" y "off" cuentan como apagada."""
+    return _envfirst(*names).strip().lower() not in ("", "0", "false", "no", "off")
+
+
 # Proveedor de IA del servidor: OpenCode Zen (API compatible con OpenAI, multi-modelo).
 OPENCODE_KEY = _envfirst("OPENCODE_API", "OPENCODE_API_KEY", "OPENCODE_KEY")
 # Endpoint "go" (zen/go/v1): el tier del usuario, con modelos abiertos y sin el saldo de zen/v1.
@@ -79,11 +85,11 @@ IMAGE_MODEL = _envfirst("IMAGE_MODEL", default="gpt-image-1")
 # Modo publico: para publicar la herramienta a mucha gente sin que se pisen los datos.
 # Con TUNOTA_PUBLIC=1, /api/data NO comparte ni guarda nada (cada navegador queda 100% local
 # en su localStorage/IndexedDB); el servidor solo sirve estaticos + proxies (IA/CalDAV).
-PUBLIC_MODE = bool(_envfirst("TUNOTA_PUBLIC", "PUBLIC_MODE", "TUNOTA_PUBLIC_MODE"))
+PUBLIC_MODE = _envflag("TUNOTA_PUBLIC", "PUBLIC_MODE", "TUNOTA_PUBLIC_MODE")
 # IA del servidor desactivada: con TUNOTA_DISABLE_AI=1 NUNCA se usan las claves del dueno
 # (OpenCode/Tavily/imagenes). Los usuarios pueden seguir usando SU PROPIA clave (BYOK, override).
 # Pensado para el despliegue de produccion sin gastar el limite de uso del dueno.
-AI_DISABLED = bool(_envfirst("TUNOTA_DISABLE_AI", "TUNOTA_NO_SERVER_AI", "DISABLE_SERVER_AI"))
+AI_DISABLED = _envflag("TUNOTA_DISABLE_AI", "TUNOTA_NO_SERVER_AI", "DISABLE_SERVER_AI")
 # Sincronizacion con Apple (CalDAV de iCloud): Apple ID + contrasena especifica de app.
 # Las credenciales pueden venir del .env o del cliente (panel de Sincronizacion).
 APPLE_ID = _envfirst("APPLE_ID", "ICLOUD_ID", "APPLE_EMAIL")
@@ -132,9 +138,9 @@ def post_json_upstream(url, headers, payload, timeout=60):
     hdrs = {"Content-Type": "application/json", "User-Agent": UPSTREAM_UA}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=body, method="POST", headers=hdrs)
-    ctx = ssl.create_default_context() if url.startswith("https://") else None
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        # Sin seguir redirecciones: una 302 desde un host público podría llevar a la red interna.
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
@@ -142,20 +148,28 @@ def post_json_upstream(url, headers, payload, timeout=60):
         return 502, json.dumps({"error": {"message": str(e)}}).encode("utf-8")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def private_host(url):
-    """True si la URL apunta a un host local/privado (defensa SSRF para los proxies)."""
+    """True si la URL apunta a un host local/privado (defensa SSRF para los proxies).
+
+    Resuelve el nombre y revisa TODAS sus IPs: así no pasan formas como 127.1, 2130706433
+    ni dominios que apuntan a 127.0.0.1.
+    shortcut: entre esta comprobación y la conexión el DNS podría cambiar (rebinding);
+    si el proxy se abre a más gente, conectar a la IP ya validada.
+    """
+    import ipaddress
     try:
-        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        host = urllib.parse.urlsplit(url).hostname or ""
+        infos = socket.getaddrinfo(host, None) if host else []
     except Exception:
         return True
-    if not host or host in ("localhost",) or host.endswith((".local", ".internal", ".localhost")):
+    if not infos:
         return True
-    try:
-        import ipaddress
-        ip = ipaddress.ip_address(host)
-        return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
-    except ValueError:
-        return False  # nombre de dominio público
+    return any(not ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
 
 
 # ---------- CalDAV: sincronizacion con Calendario y Recordatorios de iCloud ----------
@@ -505,10 +519,27 @@ class Handler(SimpleHTTPRequestHandler):
         return host in ("127.0.0.1", "::1", "::ffff:127.0.0.1") or host.startswith("127.")
 
     def _guard(self):
+        if not AUTH_TOKEN and not self._is_local():
+            # Sin token, la API no se abre a la red: cualquiera en la misma wifi leería las notas.
+            self._send_json({"ok": False, "error": "Sin TUNOTA_TOKEN la API solo responde en este mismo equipo."}, 403)
+            return False
         if not self._authorized():
             self._send_json({"ok": False, "error": "No autorizado (token Bearer requerido)."}, 401)
             return False
         return True
+
+    def _reject_api(self, route):
+        """Responde 403 a /api/ pedido desde otra web (CSRF) o por DNS rebinding hacia localhost."""
+        if not route.startswith("/api/"):
+            return False
+        host = (self.headers.get("Host") or "").lower()
+        origin = self.headers.get("Origin")
+        foreign = bool(origin) and urllib.parse.urlsplit(origin).netloc.lower() != host
+        rebinding = self._is_local() and urllib.parse.urlsplit("//" + host).hostname not in ("localhost", "127.0.0.1", "::1")
+        if foreign or rebinding:
+            self._send_json({"ok": False, "error": "Origen no permitido."}, 403)
+            return True
+        return False
 
     def _read_body_json(self):
         length = int(self.headers.get("Content-Length", 0))
@@ -531,7 +562,7 @@ class Handler(SimpleHTTPRequestHandler):
         os.replace(tmp, DB)
 
     # Archivos que nunca deben servirse por HTTP (datos, claves, código del servidor).
-    _BLOCKED_EXACT = ("/db.json", "/server.py", "/fly.toml", "/Dockerfile", "/package.json", "/package-lock.json")
+    _BLOCKED_EXACT = ("/db.json", "/server.py", "/fly.toml", "/dockerfile", "/package.json", "/package-lock.json")
     _BLOCKED_PREFIX = ("/.", "/__pycache__", "/node_modules", "/tests", "/src", "/dist")
     # URLs limpias (sin .html): /landing y /legal se sirven directo; las versiones .html
     # redirigen 301 a la limpia para no romper enlaces antiguos.
@@ -550,10 +581,16 @@ class Handler(SimpleHTTPRequestHandler):
         return route
 
     def _blocked_path(self, route):
-        low = route.rstrip("/")
+        # Se compara la ruta como la verá el disco: decodificada (%2e = .), normalizada y en
+        # minúsculas (macOS y Windows no distinguen DB.json de db.json).
+        low = "/" + posixpath.normpath(urllib.parse.unquote(route)).lstrip("/").lower()
         if low in self._BLOCKED_EXACT:
             return True
-        return any(route.startswith(p) for p in self._BLOCKED_PREFIX)
+        return any(low.startswith(p) for p in self._BLOCKED_PREFIX)
+
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
 
     def do_HEAD(self):
         route = self.path.split("?")[0]
@@ -570,6 +607,8 @@ class Handler(SimpleHTTPRequestHandler):
     # --- routes ---
     def do_GET(self):
         route = self.path.split("?")[0]
+        if self._reject_api(route):
+            return
         if self._blocked_path(route):
             self.send_response(404)
             self.end_headers()
@@ -615,6 +654,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = self.path.split("?")[0]
+        if self._reject_api(route):
+            return
         if route == "/api/data":
             if PUBLIC_MODE:
                 return self._send_json({"ok": True, "public": True})  # no se guarda: evita que los usuarios se pisen

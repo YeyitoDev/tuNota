@@ -141,36 +141,50 @@ function openTopbarMenu(anchor) {
     dblRow.appendChild(chip);
   });
   pop.appendChild(dblRow);
-  pop.appendChild(h('div', { class: 'cm-sep' }));
+  // Agrupado por intención; antes eran 22 entradas sueltas que mezclaban acciones, ajustes y marketing.
   [
-    ['layout', 'Nuevo sub-lienzo (lienzo sobre lienzo)', newSubCanvas, true],
-    ['image', 'Organizar fotos en cuadrícula', organizePhotos, true],
-    ['panel', 'Vista vertical (importantes primero)', openVerticalView, true],
-    ['bell', 'Plan del día (tareas y acciones)', openPlanner, featureOn('planner')],
-    ['send', 'Enviar nota por Telegram', function () { telegramShare(currentNoteText()); }, featureOn('telegram')],
-    ['bell', 'Recordatorios a iOS (.ics)', exportNoteRemindersICS, true],
-    ['clock', 'Sincronización (Apple · Google Drive)', openSyncPanel, featureOn('sync')],
-    ['map', 'Tour visual (guía interactiva)', function () { startTour(0); }, true],
-    ['book', 'Guía de funciones (documento)', openGuide, true],
-    ['layout', 'Showcase de funcionalidades', function () { window.open('docs/showcase.html', '_blank'); }, true],
-    ['download', 'Importar Markdown (.md) o PDF', openImport, true],
-    ['clock', 'Historial de cambios', openLog, true],
-    ['shield', 'Copias de seguridad', openBackups, true],
-    ['palette', 'Personalizar colores', openTheme, true],
-    ['help', 'Atajos de teclado', openShortcuts, true],
-    ['info', 'Integraciones y versiones', openIntegrations, true],
-    ['heart', 'Apoyar tuNota (donación Yape)', openDonate, featureOn('donate')],
-    ['leaf', 'Conoce tuNota (página de funcionalidades)', function () { window.open('/landing', '_blank'); }, true],
-    ['shield', 'Privacidad, términos y créditos', function () { window.open('/legal', '_blank'); }, true],
-    ['shield', 'Control de funcionalidades (maestro)', openFeatureControl, true],
-  ].forEach(function (it) {
-    if (it[3] === false) return;
-    pop.appendChild(h('button', { class: 'cm-item', onclick: function () { closeTopbarMenu(); it[2](); } },
-      icon(it[0]), h('span', {}, it[1])));
+    ['Lienzo', [
+      ['layout', 'Nuevo sub-lienzo', newSubCanvas, true],
+      ['image', 'Organizar fotos en cuadrícula', organizePhotos, true],
+      ['panel', 'Vista vertical', openVerticalView, true],
+      ['bell', 'Plan del día', openPlanner, featureOn('planner')],
+      ['download', 'Importar Markdown o PDF', openImport, true],
+    ]],
+    ['Datos y compartir', [
+      ['shield', 'Copias de seguridad', openBackups, true],
+      ['clock', 'Historial de cambios', openLog, true],
+      ['clock', 'Sincronización', openSyncPanel, featureOn('sync')],
+      ['bell', 'Recordatorios a iOS (.ics)', exportNoteRemindersICS, true],
+      ['send', 'Enviar nota por Telegram', function () { telegramShare(currentNoteText()); }, featureOn('telegram')],
+    ]],
+    ['Ajustes', [
+      ['palette', 'Personalizar colores', openTheme, true],
+      ['help', 'Atajos de teclado', openShortcuts, true],
+      ['shield', 'Control de funcionalidades', openFeatureControl, true],
+    ]],
+    ['Ayuda', [
+      ['map', 'Tour visual', function () { startTour(0); }, true],
+      ['book', 'Guía de funciones', openGuide, true],
+      ['info', 'Integraciones y versiones', openIntegrations, true],
+      ['leaf', 'Conoce tuNota', function () { window.open('/landing', '_blank'); }, true],
+      ['shield', 'Privacidad y términos', function () { window.open('/legal', '_blank'); }, true],
+      ['heart', 'Apoyar tuNota', openDonate, featureOn('donate')],
+    ]],
+  ].forEach(function (grupo) {
+    pop.appendChild(h('div', { class: 'cm-sep' }));
+    pop.appendChild(h('div', { class: 'cm-label' }, grupo[0]));
+    grupo[1].forEach(function (it) {
+      if (it[3] === false) return;
+      pop.appendChild(h('button', { class: 'cm-item', onclick: function () { closeTopbarMenu(); it[2](); } },
+        icon(it[0]), h('span', {}, it[1])));
+    });
   });
   backdrop.appendChild(pop);
   document.body.appendChild(backdrop);
   positionPop(pop, anchor, 250);
+  backdrop.tabIndex = -1;
+  backdrop.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTopbarMenu(); });
+  backdrop.focus();
 }
 function closeTopbarMenu() { var bd = document.getElementById('topbarMenuBackdrop'); if (bd) bd.remove(); }
 
@@ -411,7 +425,7 @@ function renderCanvas() {
   attachInkInput(inkLayer);
   refreshSelectionUI();
   wrap.appendChild(buildZoomControl());
-  wrap.appendChild(h('button', { class: 'float-chat-btn', title: 'Chat del lienzo: referencia un bloque y pídele cambios (planner → agentes)', onclick: toggleFloatChat }, '💬'));
+  wrap.appendChild(h('button', { class: 'float-chat-btn', title: 'Chat del lienzo: referencia un bloque y pídele cambios (planner → agentes)', onclick: toggleFloatChat }, icon('send')));
   if (ui.tablet) wrap.appendChild(buildTabletToolbar());
   var gTabs = buildGroupTabs();
   if (gTabs) wrap.appendChild(gTabs);
@@ -685,7 +699,7 @@ function card(b) {
   if (hasMedia) {
     head.appendChild(h('span', { class: 'card-imgs' }));
     if (isText) head.appendChild(h('button', { class: 'card-fmt-btn', title: 'Formatear texto: enumerar, vi\u00f1etas, casillas\u2026', onclick: function (e) { e.stopPropagation(); openTextFormatMenu(b, el, e.currentTarget); } }, icon('format')));
-    if (isText) head.appendChild(h('button', { class: 'card-fmt-btn card-analyze-btn', title: 'Analizar y clasificar la nota con IA', onclick: function (e) { e.stopPropagation(); analyzeNote(b, el, e.currentTarget); } }, h('span', { class: 'analyze-emoji' }, '\ud83e\udd16')));
+    if (isText) head.appendChild(h('button', { class: 'card-fmt-btn card-analyze-btn', title: 'Analizar y clasificar la nota con IA', onclick: function (e) { e.stopPropagation(); analyzeNote(b, el, e.currentTarget); } }, icon('spark', 'analyze-emoji')));
     if (isImage) head.appendChild(h('button', { class: 'card-desc-btn', title: 'A\u00f1adir/editar una descripci\u00f3n al lado de la imagen', onclick: function (e) { e.stopPropagation(); toggleImageDesc(b, el); } }, icon('type')));
     head.appendChild(h('button', { class: 'card-img-btn', title: 'Insertar imagen (o pega con Ctrl+V)', onclick: function (e) { e.stopPropagation(); pickImagesFor(b, el); } }, icon('image')));
     head.appendChild(h('button', { class: 'card-dl-all', title: 'Descargar todas las imágenes', onclick: function (e) { e.stopPropagation(); downloadAllCardImages(b); } }, icon('download')));
