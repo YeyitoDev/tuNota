@@ -6,8 +6,8 @@ description: How to build, launch and drive tuNota (vanilla JS canvas app) to ve
 # Verificar tuNota
 
 La app real es `index.html` + `js/*.js` (12 módulos numerados cargados en orden, ámbito
-global compartido, sin build) + `note.js` + `styles.css`. `src/` es un scaffold abandonado —
-ignorarlo. `server.py` sirve estáticos + `/api/data` + `/api/curl`.
+global compartido, sin build) + `note.js` + `styles.css`. No hay build ni React (el scaffold de `src/` se borró
+el 2026-12-16). `server.py` sirve estáticos + `/api/data` + `/api/curl`.
 Regla de los módulos: el código de nivel superior NO debe tocar `data`/`ui` (se inicializan
 en `initState()` desde `boot()` en `12-boot.js`); las funciones sí pueden referenciarse
 entre ficheros porque todas son globales.
