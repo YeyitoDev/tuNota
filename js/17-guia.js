@@ -34,7 +34,7 @@ var GUIA_SECS = [
   { t: 'Inteligencia artificial', items: [
     { img: '14-asistente-ia.png', t: 'Asistente de IA', b: 'Chat con acciones rápidas (resumir, ideas, insights, accionables, título). Cada respuesta se puede insertar como bloque.' },
     { img: '15-config-ia.png', t: 'Tu proveedor, tus claves', b: 'Usa el servidor (si está configurado) o tu propia clave: OpenAI, Groq, OpenRouter, Gemini, Anthropic… Tus claves se guardan solo en tu navegador.' },
-    { img: '16-busqueda-web.png', t: 'Búsqueda en internet', b: 'El chip «🌐 Buscar» consulta internet y la IA responde citando las fuentes.' },
+    { img: '16-busqueda-web.png', t: 'Búsqueda en internet', b: 'El chip «Buscar» consulta internet y la IA responde citando las fuentes.' },
   ] },
   { t: 'Personalización', items: [
     { img: '17-paletas-color.png', t: '11 temas + ajuste fino', b: 'Cozy, Bosque, Océano, Menta, Lavanda, Sakura, Durazno, Arena, Noche, Pizarra y Carbón, con vista previa y ajuste color por color.' },
@@ -128,7 +128,7 @@ function openDonate(pref) {
   var yapePane = h('div', { class: 'donate-pane', 'data-pane': 'yape' },
     h('div', { class: 'donate-qr-frame' }, qr),
     h('div', { class: 'donate-pill' }, 'Escanea con Yape'),
-    h('p', { class: 'donate-small' }, 'Yape opera en soles (S/) y solo dentro de Perú. ¡Gracias! 💜'));
+    h('p', { class: 'donate-small' }, 'Yape opera en soles (S/) y solo dentro de Perú. ¡Gracias!'));
 
   // --- Stripe (tarjeta / Apple Pay / Google Pay) ---
   var stripeBtn = PAY_LINK

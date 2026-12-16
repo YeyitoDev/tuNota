@@ -15,7 +15,7 @@ function seed() {
   };
   var b2 = {
     id: uid(), noteId: note.id, type: 'text', x: 392, y: 130, width: 244, height: 132,
-    content: { text: 'Clasifica cada nota (Relevante \u00b7 Idea \u00b7 Importante \u00b7 Crucial) y su color cambia. Usa \u2728 para clasificar y analizar con IA.', rank: 'idea' },
+    content: { text: 'Clasifica cada nota (Relevante \u00b7 Idea \u00b7 Importante \u00b7 Crucial) y su color cambia. Usa el botón \u2726 para clasificar y analizar con IA.', rank: 'idea' },
     createdAt: t, updatedAt: t,
   };
   return {
@@ -433,7 +433,7 @@ function telegramSend(text) {
   apiFetch('api/telegram', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t }),
   }).then(aiHandleJSON).then(function () {
-    toast('Enviado a Telegram ✈️', 'ok');
+    toast('Enviado a Telegram', 'ok');
   }).catch(function (e) {
     toast('Telegram: ' + ((e && e.message) || e), 'warn');
   });
@@ -597,22 +597,22 @@ function openCardMenu(b, anchor) {
         class: 'cm-chip',
         title: 'Busca en internet sobre el contenido de este bloque y crea un bloque enlazado con las fuentes',
         onclick: function () { closeCardMenu(); aiWebSearchBlock(b); },
-      }, '🌐 Buscar en la web'));
+      }, 'Buscar en la web'));
     }
     if (noteRank(b) === 'idea') {
       aiRow.appendChild(h('button', {
         class: 'cm-chip cm-chip-idea',
         title: 'La IA elige la metodología (Design Thinking, Lean Startup, Game Design, Marketing) y desarrolla la idea en fases numeradas y agrupadas',
         onclick: function () { closeCardMenu(); aiStructureIdea(b); },
-      }, '🧭 Estructurar idea'));
+      }, 'Estructurar idea'));
     }
     pop.appendChild(aiRow);
   }
   if (aiBlockText(b).trim() || b.title) {
     pop.appendChild(h('div', { class: 'cm-sep' }));
     var tgRow = h('div', { class: 'cm-quick' },
-      h('button', { class: 'cm-chip', title: 'Abre Telegram con el texto del bloque para compartirlo', onclick: function () { closeCardMenu(); telegramShare(blockShareText(b)); } }, '✈️ Telegram'));
-    if (BACKEND.telegram) tgRow.appendChild(h('button', { class: 'cm-chip', title: 'Enviar directo al grupo configurado en el servidor', onclick: function () { closeCardMenu(); telegramSend(blockShareText(b)); } }, '🤖 Al grupo'));
+      h('button', { class: 'cm-chip', title: 'Abre Telegram con el texto del bloque para compartirlo', onclick: function () { closeCardMenu(); telegramShare(blockShareText(b)); } }, 'Telegram'));
+    if (BACKEND.telegram) tgRow.appendChild(h('button', { class: 'cm-chip', title: 'Enviar directo al grupo configurado en el servidor', onclick: function () { closeCardMenu(); telegramSend(blockShareText(b)); } }, 'Al grupo'));
     pop.appendChild(h('div', { class: 'cm-label' }, icon('send'), 'Compartir'));
     pop.appendChild(tgRow);
   }

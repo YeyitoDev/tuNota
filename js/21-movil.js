@@ -345,14 +345,14 @@ function mTaskRow(t) {
   if (planDueOf(t)) {
     var late = planIsOverdue(t, t.done);
     meta.appendChild(h('span', { class: 'm-tag' + (late ? ' late' : planDueOf(t) === planTodayStr() && !t.done ? ' warn' : '') },
-      (late ? '⚠ Venció ' : '📅 ') + planDueLabel(planDueOf(t))));
+      (late ? 'Venció ' : '') + planDueLabel(planDueOf(t))));
   }
   if (t.blocked) meta.appendChild(h('span', { class: 'm-tag wait' }, '⏸ ' + (t.blockedWhy ? snippet(t.blockedWhy).slice(0, 24) : 'En espera')));
   if (t.remindAt && t.remindAt > now()) meta.appendChild(h('span', { class: 'm-tag rem' }, '⏰ ' + fmtShort(t.remindAt)));
   var bk = planBookOf(t), bnb = bk && getNotebook(bk);
-  if (bnb) meta.appendChild(h('span', { class: 'm-tag' }, (bnb.emoji || '📓') + ' ' + snippet(bnb.name)));
+  if (bnb) meta.appendChild(h('span', { class: 'm-tag' }, (bnb.emoji ? bnb.emoji + ' ' : '') + snippet(bnb.name)));
   var linked = t.noteId && getNote(t.noteId);
-  if (linked) meta.appendChild(h('span', { class: 'm-tag' }, '📄 ' + snippet(linked.title || 'Hoja')));
+  if (linked) meta.appendChild(h('span', { class: 'm-tag' }, snippet(linked.title || 'Hoja')));
   if (t.desc) main.appendChild(h('div', { class: 'm-item-desc' }, snippet(t.desc)));
   if (meta.children.length) main.appendChild(meta);
   main.addEventListener('click', function () { tareasOpen[t.id] = !tareasOpen[t.id]; renderMobile(); });
@@ -445,11 +445,11 @@ function mDueSheet(t) {
     { node: h('div', { class: 'm-sheet-actions' }, inp, h('button', { class: 'm-btn', onclick: function () { if (inp.value) put(inp.value); } }, 'Poner')) },
   ];
   if (planDueOf(t)) rows.push({ icon: 'x', label: 'Quitar la fecha límite', danger: true, onClick: function () { put(''); } });
-  mSheet('📅 Fecha límite de «' + snippet(t.title) + '»', rows);
+  mSheet('Fecha límite de «' + snippet(t.title) + '»', rows);
 }
 function mBookSheet(t) {
   var cur = t.bookId && getNotebook(t.bookId) ? t.bookId : '';
-  var items = [{ icon: 'book', label: '📥 Bandeja (sin libro)', hint: cur ? '' : 'actual', onClick: function () { planSetBook(t, ''); renderMobile(); } }];
+  var items = [{ icon: 'book', label: 'Bandeja (sin libro)', hint: cur ? '' : 'actual', onClick: function () { planSetBook(t, ''); renderMobile(); } }];
   notebooksAll().forEach(function (nb) {
     if (nb.inbox) return;
     items.push({ icon: 'book', label: (nb.emoji ? nb.emoji + ' ' : '') + nb.name, hint: cur === nb.id ? 'actual' : '', onClick: function () { planSetBook(t, nb.id); renderMobile(); } });
@@ -577,7 +577,7 @@ function mKanTaskCard(t, status) {
   var main = h('div', { class: 'm-item-main' });
   main.appendChild(h('div', { class: 'm-item-text' }, t.title));
   var meta = h('div', { class: 'm-meta' });
-  meta.appendChild(h('span', { class: 'm-tag ok' }, '🗓 Del día'));
+  meta.appendChild(h('span', { class: 'm-tag ok' }, 'Del día'));
   if (t.subs.length) meta.appendChild(h('span', { class: 'm-tag' + (subsDone === t.subs.length ? ' ok' : '') }, subsDone + '/' + t.subs.length + ' pasos'));
   if (typeof pomoRowBtn === 'function') meta.appendChild(pomoRowBtn('task', t.id)); // pomodoro
   if (t.remindAt && t.remindAt > now()) meta.appendChild(h('span', { class: 'm-tag rem' }, '⏰ ' + fmtShort(t.remindAt)));
@@ -607,8 +607,8 @@ function mKanCard(b, status) {
   var main = h('div', { class: 'm-item-main' });
   main.appendChild(h('div', { class: 'm-item-text' }, (b.content && b.content.text) ? b.content.text : typeMeta(b.type).label));
   var meta = h('div', { class: 'm-meta' });
-  if (nb) meta.appendChild(h('span', { class: 'm-tag' }, (nb.emoji ? nb.emoji + ' ' : '📓 ') + nb.name));
-  if (b.blocked) meta.appendChild(h('span', { class: 'm-tag warn' }, '⛔ Bloqueada'));
+  if (nb) meta.appendChild(h('span', { class: 'm-tag' }, (nb.emoji ? nb.emoji + ' ' : '') + nb.name));
+  if (b.blocked) meta.appendChild(h('span', { class: 'm-tag warn' }, 'Bloqueada'));
   if (b.reminder && !b.reminder.done) meta.appendChild(h('span', { class: 'm-tag rem' }, '⏰ ' + fmtShort(b.reminder.at)));
   if (meta.children.length) main.appendChild(meta);
 
@@ -729,11 +729,11 @@ function mIdeaRow(b) {
   main.appendChild(h('div', { class: 'm-item-text' }, (b.content && b.content.text) || ''));
   var meta = h('div', { class: 'm-meta' });
   meta.appendChild(h('span', { class: 'm-tag' }, fmtShort(b.createdAt || now())));
-  if (b.kanban) meta.appendChild(h('span', { class: 'm-tag ok' }, '📋 ' + kanbanLabel(b.kanban)));
+  if (b.kanban) meta.appendChild(h('span', { class: 'm-tag ok' }, kanbanLabel(b.kanban)));
   // Hoja de origen, solo si aporta algo (no la bandeja de ideas ni un título que repite el texto).
   var txt0 = ((b.content && b.content.text) || '').trim();
   if (note && note.id !== ui.mobileIdeaNote && txt0.indexOf((note.title || '').replace(/…$/, '')) !== 0) {
-    meta.appendChild(h('span', { class: 'm-tag' }, '📄 ' + snippet(note.title || 'Hoja')));
+    meta.appendChild(h('span', { class: 'm-tag' }, snippet(note.title || 'Hoja')));
   }
   main.appendChild(meta);
   var more = h('button', { class: 'm-item-btn', title: 'Opciones' }, icon('more'));

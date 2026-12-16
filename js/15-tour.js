@@ -5,7 +5,7 @@
 // Cada paso resalta un elemento real de la interfaz y explica qué hace.
 // cta (opcional): botón extra que ejecuta una acción al terminar ese paso.
 var TOUR_STEPS = [
-  { sel: '#canvas', title: '¡Bienvenido a tuNota! 🌿', body: 'Un lienzo infinito para tus ideas: notas, tablas, código, diagramas, imágenes y IA. Todo se guarda en tu navegador: tus notas son tuyas. Te enseño lo esencial en medio minuto — usa las flechas del teclado o pulsa Siguiente (Esc para saltar).', place: 'center' },
+  { sel: '#canvas', title: '¡Bienvenido a tuNota!', body: 'Un lienzo infinito para tus ideas: notas, tablas, código, diagramas, imágenes y IA. Todo se guarda en tu navegador: tus notas son tuyas. Te enseño lo esencial en medio minuto — usa las flechas del teclado o pulsa Siguiente (Esc para saltar).', place: 'center' },
   { sel: '#sidebar .brand', title: 'Tus libros', body: 'Organiza todo en Libros → Secciones → Notas, como un cuaderno de verdad. Crea uno nuevo con «Nuevo libro».', place: 'right' },
   { sel: '#canvas', title: 'El lienzo infinito', body: 'Doble clic en el vacío crea una nota. Mantén ' + ALTKEY + ' (o ' + MOD + '+clic) para el menú radial con los 14 tipos de bloque: tablas, código, Python, Mermaid, dibujo, formas…', place: 'center' },
   { sel: '#canvas', title: 'Escribe con formato', body: 'Dentro de una nota, marca texto y aparece encima una barra con negrita, subrayado, resaltado, listas, tipo de letra y color. El formato se ve al momento. También en los cuadros de texto libre.', place: 'center' },
@@ -17,7 +17,7 @@ var TOUR_STEPS = [
   { sel: '.ai-btn', title: 'Asistente IA', body: 'Resume, expande, genera ideas, busca en internet citando fuentes y crea imágenes. Puedes usar tu propia clave (OpenAI, Gemini, Anthropic…): se guarda solo en tu navegador.', place: 'bottom' },
   { sel: '.zoom-ctl', title: 'No te pierdas', body: 'Centra la vista (' + MOD + '+0), ajusta todo a la pantalla (' + MOD + '+1) y usa el minimapa para orientarte.', place: 'top' },
   { sel: '[title^="Más opciones"]', title: 'Todo lo demás vive aquí', body: 'Temas de color, copias de seguridad, sincronización, atajos (pulsa ?), este tour y la guía completa con capturas.', place: 'bottom' },
-  { sel: '#canvas', title: '¡Listo! ✨', body: 'Eso es lo esencial. Cuando quieras profundizar, abre la Guía de funciones (con capturas de todo). Y si tuNota te resulta útil, puedes apoyar el proyecto con una donación.', place: 'center',
+  { sel: '#canvas', title: '¡Listo!', body: 'Eso es lo esencial. Cuando quieras profundizar, abre la Guía de funciones (con capturas de todo). Y si tuNota te resulta útil, puedes apoyar el proyecto con una donación.', place: 'center',
     cta: { label: 'Abrir la guía de funciones', fn: function () { endTour(); openGuide(); } } },
 ];
 var tourIdx = 0, tourDom = null;

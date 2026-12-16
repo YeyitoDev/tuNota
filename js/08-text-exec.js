@@ -83,7 +83,7 @@ function transformLines(text, maker) {
   return out.join('\n');
 }
 var TEXT_TRANSFORMS = [
-  { key: 'auto', label: '✨ Auto-formato', fn: function (t) { return formatTextContent(t); } },
+  { key: 'auto', label: '✦ Auto-formato', fn: function (t) { return formatTextContent(t); } },
   { key: 'numbered', label: '1. Enumerar', fn: function (t) { return transformLines(t, function (s, n) { return numMarker(n) + s; }); } },
   { key: 'bullets', label: '• Viñetas', fn: function (t) { return transformLines(t, function (s) { return bulletMarker() + s; }); } },
   { key: 'tasks', label: '☐ Casillas de tarea', fn: function (t) { return transformLines(t, function (s) { return '- [ ] ' + s; }); } },
@@ -197,7 +197,7 @@ function openHlinkPicker(b, text, anchor) {
   closeTopbarMenu();
   var bd = h('div', { class: 'pop-backdrop', id: 'topbarMenuBackdrop', onmousedown: function (e) { if (e.target === bd) closeTopbarMenu(); } });
   var pop = h('div', { class: 'card-menu-pop hlink-pop', onmousedown: function (e) { e.stopPropagation(); } });
-  pop.appendChild(h('div', { class: 'cm-label' }, '🔗 Vincular «' + snippet(text).slice(0, 28) + '» a…'));
+  pop.appendChild(h('div', { class: 'cm-label' }, icon('link'), 'Vincular «' + snippet(text).slice(0, 28) + '» a…'));
   var here = blocksOf(b.noteId).filter(function (x) { return x.id !== b.id; });
   if (here.length) {
     pop.appendChild(h('div', { class: 'cm-label' }, 'En esta nota'));
@@ -268,7 +268,7 @@ function renderHlinksInto(wrap, b) {
   wrap.style.display = hls.length ? '' : 'none';
   hls.forEach(function (hl) {
     var chip = h('span', { class: 'hlink-chip', title: 'Ir a ' + hlinkTargetLabel(hl) });
-    var go = h('span', { class: 'hlink-go' }, '🔗 ', h('span', { class: 'hlink-text' }, hl.text));
+    var go = h('span', { class: 'hlink-go' }, icon('link'), h('span', { class: 'hlink-text' }, hl.text));
     go.addEventListener('click', function (e) { e.stopPropagation(); navigateHlink(hl); });
     go.addEventListener('mousedown', function (e) { e.stopPropagation(); });
     chip.appendChild(go);

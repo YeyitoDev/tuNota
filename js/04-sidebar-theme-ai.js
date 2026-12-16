@@ -864,7 +864,7 @@ function aiWebSearch(query) {
   query = (query || '').trim();
   if (!query) { pushAIMsg('system-note', 'Escribe primero qué quieres buscar.'); return; }
   if (!searchReady()) { pushAIMsg('system-note', BACKEND.search ? NEED_TOKEN_SEARCH : 'El servidor no tiene búsqueda web. Configura TAVILY en el archivo .env.'); return; }
-  pushAIMsg('user', '🌐 Buscar en internet: ' + query);
+  pushAIMsg('user', 'Buscar en internet: ' + query);
   var log = aiLogEl();
   var thinking = h('div', { class: 'ai-msg bot thinking' }, 'Buscando en internet…');
   if (log) { log.appendChild(thinking); log.scrollTop = log.scrollHeight; }
@@ -1104,8 +1104,8 @@ function openAI() {
     h('button', { class: 'ai-chip', onclick: function () { aiAsk('Analiza esta nota y extrae de 3 a 5 insights NO obvios: patrones, implicaciones, riesgos y conexiones entre las ideas. Cada insight en negrita con una explicación corta:\n\n' + currentNoteText(), 'Insights de la nota'); } }, 'Insights'),
     h('button', { class: 'ai-chip', onclick: function () { aiAsk('Extrae de esta nota una lista de próximos pasos accionables en Markdown con casillas "- [ ]", ordenados por impacto:\n\n' + currentNoteText(), 'Accionables'); } }, 'Accionables'),
     h('button', { class: 'ai-chip', title: 'Sugiere y aplica un título para la nota actual', onclick: aiSuggestTitle }, 'Título'),
-    h('button', { class: 'ai-chip', title: 'Convierte la nota en un diagrama de flujo (Mermaid)', onclick: aiNoteFlowchart }, '🔀 Flujograma'),
-    h('button', { class: 'ai-chip', title: 'Busca en internet lo que escribas abajo (Tavily)', onclick: aiWebSearchFromInput }, '🌐 Buscar')
+    h('button', { class: 'ai-chip', title: 'Convierte la nota en un diagrama de flujo (Mermaid)', onclick: aiNoteFlowchart }, 'Flujograma'),
+    h('button', { class: 'ai-chip', title: 'Busca en internet lo que escribas abajo (Tavily)', onclick: aiWebSearchFromInput }, 'Buscar')
   );
   var input = h('textarea', { class: 'ai-textarea', placeholder: 'Escribe tu mensaje\u2026 (Enter env\u00eda, Shift+Enter salto)' });
   var sendBtn = h('button', { class: 'ai-send-btn', title: 'Enviar', onclick: function () { var v = input.value.trim(); if (v) { input.value = ''; aiAsk(v); } } }, icon('send'));
@@ -1196,44 +1196,44 @@ function aiTestConnection() {
   if (!aiReady()) { pushAIMsg('system-note', 'Completa proveedor, modelo y API key antes de probar.'); return; }
   pushAIMsg('system-note', 'Probando conexión con ' + lbl + ' (modelo ' + (ui.ai.model || (AI_PROVIDERS[ui.ai.provider] || {}).model || '') + ')…');
   callAI([{ role: 'user', content: 'Responde solo con la palabra: OK' }]).then(function (t) {
-    pushAIMsg('system-note', '✅ Conexión correcta con ' + lbl + '. Respuesta: ' + (String(t || '').trim().slice(0, 60) || '(vacía)'));
+    pushAIMsg('system-note', 'Conexión correcta con ' + lbl + '. Respuesta: ' + (String(t || '').trim().slice(0, 60) || '(vacía)'));
   }).catch(function (e) {
-    pushAIMsg('system-note', '❌ No se pudo conectar con ' + lbl + ': ' + ((e && e.message) || e));
+    pushAIMsg('system-note', 'No se pudo conectar con ' + lbl + ': ' + ((e && e.message) || e));
   });
 }
 
 // ---------- IA sobre bloques (mejorar, resumir, insights…) ----------
 var AI_BLOCK_ACTIONS = [
   {
-    key: 'improve', label: '✍️ Mejorar redacción', mode: 'replace',
+    key: 'improve', label: 'Mejorar redacción', mode: 'replace',
     prompt: 'Reescribe el siguiente texto mejorando claridad, estructura y estilo. Mantén el idioma original, el significado y el nivel de detalle; conserva listas y saltos de línea cuando ayuden. Devuelve SOLO el texto reescrito, sin comentarios.',
   },
   {
-    key: 'summary', label: '📝 Resumir', mode: 'insert', title: 'Resumen',
+    key: 'summary', label: 'Resumir', mode: 'insert', title: 'Resumen',
     prompt: 'Resume el siguiente texto en viñetas breves y fieles (máximo 6). Mantén el idioma original. Devuelve solo el resumen en Markdown.',
   },
   {
-    key: 'insights', label: '💡 Insights', mode: 'insert', title: 'Insights',
+    key: 'insights', label: 'Insights', mode: 'insert', title: 'Insights',
     prompt: 'Analiza el siguiente texto y extrae de 3 a 5 insights NO obvios: patrones, implicaciones, riesgos, conexiones con otras ideas y preguntas que valga la pena hacerse. Mantén el idioma original. Devuelve Markdown con viñetas, cada insight en negrita seguido de una explicación corta.',
   },
   {
-    key: 'expand', label: '🌱 Expandir', mode: 'insert', title: 'Desarrollo',
+    key: 'expand', label: 'Expandir', mode: 'insert', title: 'Desarrollo',
     prompt: 'Desarrolla la siguiente idea: contexto necesario, ejemplos concretos y posibles direcciones. Sé útil y específico, no genérico. Mantén el idioma original. Devuelve Markdown breve y bien estructurado.',
   },
   {
-    key: 'actions', label: '✅ Accionables', mode: 'insert', title: 'Próximos pasos',
+    key: 'actions', label: 'Accionables', mode: 'insert', title: 'Próximos pasos',
     prompt: 'Extrae del siguiente texto una lista de próximos pasos accionables (verbo + objeto, una línea cada uno), ordenados por impacto. Mantén el idioma original. Devuelve solo la lista en Markdown con casillas "- [ ]".',
   },
   {
-    key: 'format', label: '🧹 Formatear', mode: 'replace',
+    key: 'format', label: 'Formatear', mode: 'replace',
     prompt: 'Da formato claro a este texto: sepáralo en párrafos, añade viñetas "- " o numeración "1." donde ayude y deja líneas en blanco entre ideas. NO cambies el significado ni el idioma; solo mejora la estructura y la legibilidad. Devuelve SOLO el texto formateado.',
   },
   {
-    key: 'list', label: '🔢 Enumerar', mode: 'replace',
+    key: 'list', label: 'Enumerar', mode: 'replace',
     prompt: 'Convierte este texto en una lista numerada (1., 2., 3.…) clara y concisa con los puntos clave, en el idioma original. Devuelve SOLO la lista.',
   },
   {
-    key: 'flowchart', label: '🔀 Flujograma', mode: 'mermaid',
+    key: 'flowchart', label: 'Flujograma', mode: 'mermaid',
     prompt: 'Convierte el siguiente texto en un diagrama de flujo. Devuelve SOLO código Mermaid válido que empiece por "flowchart TD" (usa nodos [] para pasos y {} para decisiones con ramas Sí/No). Sin explicaciones ni fences de Markdown.',
   },
 ];
@@ -1476,7 +1476,7 @@ function toggleFloatChat() {
   panel.appendChild(h('div', { class: 'fc-inbar' }, input, sendB));
   document.body.appendChild(panel);
   fcRenderRef();
-  fcMsg('note', 'Pulsa 🎯 y haz clic en un bloque para dármelo como referencia; luego dime qué modificarle.');
+  fcMsg('note', 'Pulsa «Elegir bloque» y haz clic en un bloque para dármelo como referencia; luego dime qué modificarle.');
   setTimeout(function () { input.focus(); }, 30);
 }
 function fcMsg(kind, text) {
@@ -1492,7 +1492,7 @@ function fcRenderRef() {
   var bar = document.getElementById('fcRefBar');
   if (!bar) return;
   bar.innerHTML = '';
-  var pick = h('button', { class: 'fc-pick' + (fcPicking ? ' on' : ''), title: 'Haz clic aquí y luego en un bloque del lienzo', onclick: fcStartPick }, '🎯 Elegir bloque');
+  var pick = h('button', { class: 'fc-pick' + (fcPicking ? ' on' : ''), title: 'Haz clic aquí y luego en un bloque del lienzo', onclick: fcStartPick }, 'Elegir bloque');
   bar.appendChild(pick);
   var b = fcRefBlock();
   if (b) {
@@ -1529,8 +1529,8 @@ function fcStartPick() {
 function fcSend(text) {
   if (!aiReady()) { fcMsg('note', 'Configura la IA primero (panel IA → llave).'); return; }
   var b = fcRefBlock();
-  fcMsg('user', (b ? '🔗 ' + (b.title || snippet(aiBlockText(b))) + ' — ' : '') + text);
-  fcMsg('note', '🧭 Eligiendo el mejor agente…');
+  fcMsg('user', (b ? '» ' + (b.title || snippet(aiBlockText(b))) + ' — ' : '') + text);
+  fcMsg('note', 'Eligiendo el mejor agente…');
   var ctx = b ? ('\n\nBloque adjunto (' + typeMeta(b.type).label + '):\n"""\n' + aiBlockText(b).slice(0, 4000) + '\n"""') : '';
   callAI([
     { role: 'system', content: FC_PLANNER_SYS },
@@ -1538,7 +1538,7 @@ function fcSend(text) {
   ]).then(function (planTxt) {
     var plan = aiParseJSON(planTxt) || { agent: 'general', prompt: text };
     var agent = FC_AGENTS[plan.agent] || FC_AGENTS.general;
-    fcMsg('note', '🤝 Agente: ' + agent.label);
+    fcMsg('note', 'Agente: ' + agent.label);
     return callAI([
       { role: 'system', content: agent.sys },
       { role: 'user', content: (plan.prompt || text) + ctx },
@@ -1554,7 +1554,7 @@ function fcSend(text) {
         data.links.push({ id: uid(), noteId: b.noteId, a: b.id, b: mb.id, type: 'flow', createdAt: t });
         touchNote(b.noteId); save(); renderCanvas(); focusBlock(mb.id);
         fcSetRef(b.id);
-        fcMsg('bot', 'Flujograma creado junto al bloque. ✔');
+        fcMsg('bot', 'Flujograma creado junto al bloque.');
       } else if (b && ['text', 'idea', 'freetext', 'markdown'].indexOf(b.type) >= 0) {
         pushUndo('Chat: modificar bloque');
         b.content = b.content || {};
@@ -1583,7 +1583,7 @@ function aiStructureIdea(b) {
   var ideaText = aiBlockText(b).trim();
   if (!ideaText) { toast('Escribe primero la idea en el bloque.', 'warn'); return; }
   var el = cardEl(b.id); if (el) el.classList.add('ai-busy');
-  toast('🧭 Eligiendo metodología…');
+  toast('Eligiendo metodología…');
   // 1) Planner: clasifica la idea y elige metodología.
   callAI([
     { role: 'system', content: 'Eres el planificador de tuNota. Clasifica la idea y elige la metodología más adecuada: "design_thinking" (proyectos/productos generales), "lean_startup" (emprendimientos/negocios), "game_design" (videojuegos), "marketing" (campañas/crecimiento). Devuelve SOLO JSON: {"method":"...","razon":"una frase"}' },
@@ -1592,7 +1592,7 @@ function aiStructureIdea(b) {
     var plan = aiParseJSON(planTxt) || {};
     var mk = IDEA_METHODS[plan.method] ? plan.method : 'design_thinking';
     var method = IDEA_METHODS[mk];
-    toast('🤝 Metodología: ' + method.label + '. Generando fases…');
+    toast('Metodología: ' + method.label + '. Generando fases…');
     // 2) Agente: rellena cada fase de la metodología para ESTA idea.
     return callAI([
       { role: 'system', content: 'Eres un experto en ' + method.label + '. Devuelves SOLO JSON válido, sin fences.' },
@@ -1623,7 +1623,7 @@ function aiStructureIdea(b) {
       logChange('Idea estructurada (' + method.label + ')', snippet(ideaText));
       save(); renderCanvas();
       focusBlock(created[0].id);
-      toast('Idea estructurada en ' + created.length + ' fases de ' + method.label + ' (agrupadas). ✔', 'ok');
+      toast('Idea estructurada en ' + created.length + ' fases de ' + method.label + ' (agrupadas).', 'ok');
     });
   }).catch(function (e) {
     if (el) el.classList.remove('ai-busy');
@@ -1780,7 +1780,7 @@ function insertIdeaImages(sourceBlock, idea) {
 // Cabecera del panel de análisis (robot + título + cerrar).
 function noteAnalysisHead(b) {
   return h('div', { class: 'note-analysis-head' },
-    h('span', { class: 'note-analysis-robot' }, '🤖'), h('span', { class: 'note-analysis-title' }, 'Análisis IA'),
+    icon('spark', 'note-analysis-robot'), h('span', { class: 'note-analysis-title' }, 'Análisis IA'),
     h('span', { class: 'card-spacer' }),
     h('button', { class: 'note-analysis-x', title: 'Quitar análisis', onclick: function (e) {
       e.stopPropagation(); b.content.analysis = ''; touchNote(b.noteId); save();

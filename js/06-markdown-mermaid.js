@@ -133,7 +133,7 @@ function markdownBody(b) {
     ['\u2022', 'Vi\u00f1etas', function () { mdPrefixLines(ta, b, '- '); }],
     ['1.', 'Numerar', function () { mdPrefixLines(ta, b, null); }],
     ['\u2610', 'Casilla', function () { mdPrefixLines(ta, b, '- [ ] '); }],
-    ['\ud83d\udd17', 'Enlace', function () { mdWrapSel(ta, b, '[', '](url)'); }],
+    [icon('link'), 'Enlace', function () { mdWrapSel(ta, b, '[', '](url)'); }],
   ].forEach(function (it) {
     fmtBar.appendChild(h('button', { class: 'md-fmt-b', title: it[1], onmousedown: function (e) { e.preventDefault(); e.stopPropagation(); }, onclick: function (e) { e.stopPropagation(); it[2](); } }, it[0]));
   });
